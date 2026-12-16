@@ -16,7 +16,7 @@ def note(m,point,text,height=320):
 
 def dimension(m,left,right,y):
     m.add_linear_dim(base=(0,y-1120),p1=(left,y),p2=(right,y),dxfattribs={'layer':'DIM'},
-        override={'dimtxt':260,'dimasz':170,'dimdec':0,'dimgap':90}).render()
+        override={'dimtxt':260,'dimasz':170,'dimdec':0,'dimgap':90,'dimlfac':1}).render()
 
 
 def elevation(c,m):
@@ -78,6 +78,9 @@ def verify(c,path):
     dims = sorted(d.get_measurement() for d in m.query('DIMENSION'))
     expected = sorted([c['span'],c['pitch']*(c['axes']-1)])
     require(dims==expected,'dimension mismatch')
+    labels = [e.dxf.text for d in m.query('DIMENSION') for e in d.virtual_entities()
+              if e.dxftype() in {'TEXT','MTEXT'}]
+    require(sorted(labels)==sorted(str(int(n)) for n in expected),'displayed dimension mismatch')
     piers = m.query('LWPOLYLINE[layer=="PIERS"]')
     require(len(piers)==2*c['axes'] and len(m.query('ARC'))==4,'geometry')
     centers = [tuple(sum(row[i] for row in p)/len(p) for i in [0,1]) for p in piers]

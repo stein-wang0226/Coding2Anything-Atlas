@@ -19,7 +19,12 @@ def arcade(path):
     piers = list(model.query('LWPOLYLINE[layer=="PIERS"]'))
     centers = [tuple(sum(v[j] for v in p)/len(p) for j in [0,1]) for p in piers]
     xs, ys = (sorted(set(d)) for d in zip(*centers))
+    stamped = []
+    for dim in sorted(model.query('DIMENSION'),key=lambda d:d.get_measurement()):
+        block = doc.blocks.get(dim.dxf.geometry)
+        stamped.extend(e.dxf.text for e in block.query('TEXT MTEXT'))
     return dict(units=doc.units, audit_errors=len(doc.audit().errors),
+                displayed_mm=stamped,
                 svg=ET.parse(path/'arcade.svg').getroot().tag.endswith('}svg'),
                 arcs=len(model.query('ARC')), closed_piers=sum(p.closed for p in piers),
                 dimensions_mm=sorted(d.get_measurement() for d in model.query('DIMENSION')),

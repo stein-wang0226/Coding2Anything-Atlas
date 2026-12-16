@@ -50,15 +50,34 @@ def compare(expected,actual):
     return dict(status='pass' if all(v['passed'] for v in checks.values()) else 'fail',checks=checks)
 
 
-def evaluate(name,path,spec):
+def evaluate(name,path,spec,automatic=False):
     try:
         facts = measure(name,path,spec['reader'])
         layers = {key:compare(spec[key],facts) for key in LAYERS}
     except (OSError,ValueError,subprocess.SubprocessError,KeyError) as exc:
         layers = {key:dict(status='blocked') for key in LAYERS}
         layers['format'] = dict(status='error',message=str(exc))
-    passed = all(layer['status']=='pass' for layer in layers.values())
-    return dict(passed=passed,layers=layers)
+    try:
+        from .visual import visual
+        layers['visual'] = visual(name,path,spec)
+    except (OSError,ValueError,ImportError,subprocess.SubprocessError,KeyError) as exc:
+        layers['visual'] = dict(status='error',message=str(exc))
+    state = {layer['status'] for layer in layers.values()}
+    ok = state<= {'pass','pending'}
+    passed = ok and (automatic or 'pending' not in state)
+    return dict(passed=passed,automatic_pass=ok,layers=layers)
+
+
+def before_publish(path):
+    specs = json.loads(BASELINE.read_text())['cases']
+    if path.name not in specs:
+        raise ValueError('No independent baseline for '+path.name)
+    result = evaluate(path.name,path,specs[path.name],automatic=True)
+    if not result['automatic_pass']:
+        failed = {k:v for k,v in result['layers'].items() if v['status'] not in ('pass','pending')}
+        raise ValueError(json.dumps(failed,ensure_ascii=False))
+    print('Visual review:',result['layers']['visual']['status'])
+    return result
 
 
 def run(args):
@@ -67,16 +86,20 @@ def run(args):
     parser.add_argument('name',nargs='?',choices=['all',*specs],default='all')
     parser.add_argument('--out',type=Path,default=ROOT/'artifacts')
     parser.add_argument('--report',type=Path)
+    parser.add_argument('--automatic',action='store_true',help='Allow pending visual review')
     opts = parser.parse_args(args)
     if opts.report and opts.report.exists():
         parser.error('Choose a new report path')
     results = {}
     for name in specs if opts.name=='all' else [opts.name]:
-        result = evaluate(name,opts.out.resolve()/name,specs[name])
+        result = evaluate(name,opts.out.resolve()/name,specs[name],opts.automatic)
         results[name] = result
         print(name,*(f"{k}={v['status']}" for k,v in result['layers'].items()),flush=True)
     if opts.report:
         opts.report.parent.mkdir(parents=True,exist_ok=True)
         with opts.report.open('x') as fp:
-            json.dump(dict(baseline_sha256=digest(BASELINE),cases=results),fp,indent=2,ensure_ascii=False)
-    return int(not all(result['passed'] for result in results.values()))
+            json.dump(dict(baseline_sha256=digest(BASELINE),automatic=opts.automatic,cases=results),
+                      fp,indent=2,ensure_ascii=False)
+    if not all(r['automatic_pass'] for r in results.values()):
+        return 1
+    return 0 if all(r['passed'] for r in results.values()) else 2

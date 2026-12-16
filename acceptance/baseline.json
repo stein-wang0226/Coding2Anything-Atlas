@@ -67,6 +67,7 @@
       "requirements": {
         "rows": 2,
         "span_mm": 7260,
+        "displayed_mm": ["7260", "21000"],
         "axes_mm": [
           0,
           7000,

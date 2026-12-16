@@ -1,9 +1,9 @@
 {
   "adapter": "cad",
-  "build_seconds": 4.27,
+  "build_seconds": 0.67,
   "sha256": {
-    "arcade.dxf": "c434d35bc9dd67e8b77a3e03c046a4e0a1d2b8ba244bbc3a77e42046ee4cd7b1",
-    "arcade.svg": "e815371a26d6fe005b234e57bf4d021397e72956a68fc6e0c1086f4e59d295d8",
+    "arcade.dxf": "2388fec0efe9acaaf6e26d845b7ec2d52a623a0d22d78b14fbc1c4ca87f18215",
+    "arcade.svg": "335122ff17f5bf60e9ec30e33c56eae1e263d79d5c8953781651abac6c94865f",
     "spec.json": "cb4b2947a2a5156448f45704a1d18f95b456137e3c3d382309449ae21d008dd3"
   }
 }

@@ -1,0 +1,44 @@
+{
+  "flight": {
+    "fingerprint": "ac466efe87a8b6407623500d499468606b93903ec1a4b0400e7c3a19f93835b4",
+    "verdict": "accept",
+    "reviewer": "Codex · 人工智能抽样目检",
+    "date": "2026-12-16",
+    "note": "检查原片 12 格抽帧，近处拱柱逐渐出画，灯塔由右侧露出，末段位置变化减小。抽帧无法排除帧间穿模。"
+  },
+  "arcade": {
+    "fingerprint": "7bc848584a254b790a3eaada1f71198a0564be5d98618fe4c3814d834a298942",
+    "verdict": "accept",
+    "reviewer": "Codex · 人工智能抽样目检",
+    "date": "2026-12-16",
+    "note": "打开修订后 SVG，立面和柱网分开，黄色标注分别为 7260 和 21000。缩略显示时细线和字偏小，建议放大核对。"
+  },
+  "lantern": {
+    "fingerprint": "e6fd3aa526cb865679b810c867ff261d77396dfdf213f052f5835d0773b6ed9a",
+    "verdict": "accept",
+    "reviewer": "Codex · 人工智能抽样目检",
+    "date": "2026-12-16",
+    "note": "釉面肋纹从颈部连续延伸到底沿，顶部挂口和上下金色收边均清晰。只检查了一个视角。"
+  },
+  "pavilion": {
+    "fingerprint": "74f8a6e6ffb18dbda3569047a936d6a66488a22bf153e5cf88843607fb71ee86",
+    "verdict": "accept",
+    "reviewer": "Codex · 人工智能抽样目检",
+    "date": "2026-12-16",
+    "note": "斜视图中两侧檐板与中央格栅可区分，前排柱脚清晰，后排局部被屋檐遮挡。"
+  },
+  "trajectory": {
+    "fingerprint": "c04f2e85501a28ce38be7cd84e82490cade2403cd3732d7e6b3fd718d2930799",
+    "verdict": "accept",
+    "reviewer": "Codex · 人工智能抽样目检",
+    "date": "2026-12-16",
+    "note": "两张曲线图的纵轴分别标明场景高度和毫米焦距，时间刻度、空心标记和数据来源均可辨认。"
+  },
+  "showcase": {
+    "fingerprint": "dfa429908d4dbd2c6cea7ba2222dab18af88dd269165a128000502ff2b27b4b3",
+    "verdict": "accept",
+    "reviewer": "Codex · 人工智能抽样目检",
+    "date": "2026-12-16",
+    "note": "查看 LibreOffice 导出的四页缩略图，标题、主体图和第 2 页的五个数据标签可见。未在 PowerPoint 内确认字体。"
+  }
+}
