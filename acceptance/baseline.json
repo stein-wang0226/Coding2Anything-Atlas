@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "provenance": "需求为用户意图摘要。仅 flight 的 6 秒、720p 来自明确数值要求。其他数值和视觉检查项按既有案例 ad4b2a5 建立回归基准，未获独立第三方审定。",
+  "cases": {
+    "flight": {
+      "reader": "film",
+      "request": "制作 6 秒 720p 穿越动画，优先运镜与构图。",
+      "visual": "机位有向前穿越感，石柱遮挡后露出灯塔，片尾平稳。",
+      "format": {
+        "streams": [
+          "h264",
+          "aac"
+        ],
+        "blend_camera": "PERSP"
+      },
+      "geometry": {
+        "frames": 144,
+        "fps": "24/1",
+        "mesh": true,
+        "scene_range": [
+          1,
+          144
+        ],
+        "audio_seconds": 6
+      },
+      "requirements": {
+        "seconds": 6,
+        "size": [
+          1280,
+          720
+        ],
+        "camera_z": [
+          3.8,
+          1.6,
+          1.05,
+          1.9,
+          3
+        ],
+        "lens_mm": [
+          27,
+          24,
+          22,
+          25,
+          28
+        ],
+        "forward": true
+      }
+    },
+    "arcade": {
+      "reader": "cad",
+      "request": "提供可编辑的 CAD 实例。",
+      "visual": "正立面和柱网清晰分开，标注可读。",
+      "format": {
+        "units": 4,
+        "audit_errors": 0,
+        "svg": true
+      },
+      "geometry": {
+        "arcs": 4,
+        "closed_piers": 8,
+        "dimensions_mm": [
+          7260,
+          21000
+        ],
+        "full_grid": true
+      },
+      "requirements": {
+        "rows": 2,
+        "span_mm": 7260,
+        "axes_mm": [
+          0,
+          7000,
+          14000,
+          21000
+        ]
+      }
+    },
+    "lantern": {
+      "reader": "design",
+      "request": "提供可编辑的工业设计实例。",
+      "visual": "肋纹连续，釉面和金色收边清楚。",
+      "format": {
+        "materials": 2,
+        "mesh": true
+      },
+      "geometry": {
+        "closed": true,
+        "positive_volume": true
+      },
+      "requirements": {
+        "height_mm": 160,
+        "diameter_mm": 228,
+        "ribs": 36
+      }
+    },
+    "pavilion": {
+      "reader": "architecture",
+      "request": "提供可编辑的建筑设计实例。",
+      "visual": "格栅连续，两侧挑檐与采光带可区分。",
+      "format": {
+        "schema": "IFC4",
+        "metres": true
+      },
+      "geometry": {
+        "storeys": 1,
+        "elements": 62,
+        "solid_count": 62,
+        "full_grid": true
+      },
+      "requirements": {
+        "columns": 8,
+        "fins": 43,
+        "axes_m": [
+          0,
+          7,
+          14,
+          21
+        ],
+        "rows_m": [
+          -3.63,
+          3.63
+        ],
+        "height_m": 3.6
+      }
+    },
+    "trajectory": {
+      "reader": "film",
+      "request": "提供基于真实数据的科研绘图实例。",
+      "visual": "坐标、单位、标记和出处清晰，无文字重叠。",
+      "format": {
+        "pdf": true,
+        "svg_labels": true
+      },
+      "geometry": {
+        "rows": [
+          144,
+          144
+        ],
+        "columns": 19,
+        "timing": true
+      },
+      "requirements": {
+        "matches_blends": true,
+        "matching_motion": true,
+        "min_height": 1.05
+      }
+    },
+    "showcase": {
+      "reader": "slides",
+      "request": "提供可编辑的演示文稿实例。",
+      "visual": "四页的标题、图表和图像没有明显裁切或遮挡。",
+      "format": {
+        "package": true,
+        "pdf": true
+      },
+      "geometry": {
+        "charts_on": [
+          2
+        ],
+        "workbooks": 1,
+        "images": [
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      "requirements": {
+        "pages": 4,
+        "editable_text": true,
+        "heights": [
+          3.8,
+          1.6,
+          1.05,
+          1.9,
+          3
+        ],
+        "workbook_matches": true,
+        "title": "暮潮"
+      }
+    }
+  }
+}

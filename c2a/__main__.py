@@ -98,8 +98,11 @@ def execute(args,jobs,name,results):
 
 
 def main():
+    if sys.argv[1:2]==['judge']:
+        from .judges.core import run
+        raise SystemExit(run(sys.argv[2:]))
     options = sorted(p.stem for p in CASES.glob('*.json'))
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(epilog='Independent checks: python -m c2a judge --help')
     parser.add_argument('action',choices=['list','build','verify'])
     parser.add_argument('name',nargs='?',default='all',choices=['all',*options])
     parser.add_argument('--out',type=Path,default=DEFAULT)
