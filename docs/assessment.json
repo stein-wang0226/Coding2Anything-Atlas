@@ -1,0 +1,63 @@
+{
+  "action": "verify",
+  "cases": {
+    "arcade": {
+      "passed": true,
+      "metrics": {
+        "entities": 73,
+        "dimensions_mm": [
+          7260.0,
+          21000.0
+        ],
+        "piers": 8
+      }
+    },
+    "flight": {
+      "passed": true,
+      "metrics": {
+        "keyframes": 5,
+        "frame": 83,
+        "frames": 144,
+        "fps": 24
+      }
+    },
+    "lantern": {
+      "passed": true,
+      "metrics": {
+        "triangles": 120960,
+        "height_mm": 160.0,
+        "volume_mm3": 203661.53
+      }
+    },
+    "pavilion": {
+      "passed": true,
+      "metrics": {
+        "elements": 62,
+        "piers": 8,
+        "schema": "IFC4"
+      }
+    },
+    "trajectory": {
+      "passed": true,
+      "metrics": {
+        "frames": 144,
+        "max_difference": 0.0,
+        "min_height": 1.0499999523162842
+      }
+    },
+    "showcase": {
+      "passed": true,
+      "metrics": {
+        "pages": 4,
+        "native_charts": 1,
+        "heights": [
+          3.8,
+          1.6,
+          1.05,
+          1.9,
+          3.0
+        ]
+      }
+    }
+  }
+}

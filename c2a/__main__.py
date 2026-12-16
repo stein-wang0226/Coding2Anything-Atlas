@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
+from graphlib import TopologicalSorter
 import subprocess
 import sys
 import tempfile
@@ -27,7 +27,11 @@ def invoke(job, mode, folder):
     exe = ROOT/'work'/env/'bin/python' if env else sys.executable
     exe = os.getenv('C2A_'+kind.upper()+'_PYTHON',str(exe))
     cmd = [exe,'-B','-m','c2a.worker',kind,mode,str(folder)]
-    subprocess.run(cmd,cwd=ROOT,input=json.dumps(job),text=True,check=True,timeout=job.get('timeout',900))
+    with tempfile.TemporaryDirectory() as temp:
+        report = Path(temp)/'metrics.json'
+        subprocess.run([*cmd,str(report)],cwd=ROOT,input=json.dumps(job),text=True,
+                       check=True,timeout=job.get('timeout',900))
+        return json.loads(report.read_text())
 
 
 def inventory(folder):
@@ -46,19 +50,51 @@ def build(job, dest):
         start = time.monotonic()
         invoke(job,'build',folder)
         elapsed = round(time.monotonic()-start,2)
-        invoke(job,'verify',folder)
+        metrics = invoke(job,'verify',folder)
         record = dict(adapter=job['adapter'],build_seconds=elapsed,sha256=inventory(folder))
         (folder/'receipt.json').write_text(json.dumps(record,indent=2))
         folder.rename(dest)
+        return metrics
 
 
-def verify(job, dest):
+def check_files(job, dest):
     record = json.loads((dest/'receipt.json').read_text())
     if job != json.loads((dest/'spec.json').read_text()):
         raise ValueError('Case specification changed')
     if inventory(dest)!=record['sha256']:
         raise ValueError('Missing, added or changed deliverable')
-    invoke(job,'verify',dest)
+    if job['adapter'] != record['adapter']:
+        raise ValueError('Adapter mismatch')
+
+
+def verify(job, dest):
+    check_files(job,dest)
+    return invoke(job,'verify',dest)
+
+
+def ordered(jobs):
+    graph = {name:job.get('depends',[]) for name,job in jobs.items()}
+    missing = {key for deps in graph.values() for key in deps if key not in jobs}
+    if missing:
+        raise ValueError(f'Unknown dependencies: {sorted(missing)}')
+    return list(TopologicalSorter(graph).static_order())
+
+
+def execute(args,jobs,name,results):
+    job = jobs[name]
+    root = args.out.resolve()
+    try:
+        for dep in job.get('depends',[]):
+            if dep in results and not results[dep]['passed']:
+                raise ValueError(f'Dependency {dep} failed')
+            check_files(jobs[dep],root/dep)
+        action = build if args.action=='build' else verify
+        metrics = action(job,root/name)
+        print('PASS',name,flush=True)
+        return dict(passed=True,metrics=metrics)
+    except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:
+        print('FAIL',name,e,file=sys.stderr)
+        return dict(passed=False,error=str(e))
 
 
 def main():
@@ -67,20 +103,24 @@ def main():
     parser.add_argument('action',choices=['list','build','verify'])
     parser.add_argument('name',nargs='?',default='all',choices=['all',*options])
     parser.add_argument('--out',type=Path,default=DEFAULT)
+    parser.add_argument('--report',type=Path,help='Write results to a new JSON file')
     args = parser.parse_args()
-    failed = []
-    for name in options if args.name=='all' else [args.name]:
-        job = json.loads((CASES/f'{name}.json').read_text())
-        if args.action=='list':
-            print(name,job['adapter'],job['brief'])
-            continue
-        try:
-            {'build':build,'verify':verify}[args.action](job,args.out.resolve()/name)
-            print('PASS',name,flush=True)
-        except (OSError,ValueError,subprocess.SubprocessError,KeyError) as e:
-            print('FAIL',name,e,file=sys.stderr)
-            failed.append(name)
-    if failed:
+    jobs = {key:json.loads((CASES/f'{key}.json').read_text()) for key in options}
+    names = ordered(jobs) if args.name=='all' else [args.name]
+    if args.action=='list':
+        for key in names:
+            print(key,jobs[key]['adapter'],jobs[key]['brief'])
+        return
+    if args.report and args.report.exists():
+        parser.error('Choose a new report path')
+    results = {}
+    for key in names:
+        results[key] = execute(args,jobs,key,results)
+    if args.report:
+        args.report.parent.mkdir(parents=True,exist_ok=True)
+        with args.report.open('x') as fp:
+            json.dump(dict(action=args.action,cases=results),fp,indent=2)
+    if any(not r['passed'] for r in results.values()):
         raise SystemExit(1)
 
 

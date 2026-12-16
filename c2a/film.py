@@ -34,4 +34,4 @@ def verify(c,path):
         require(max(abs(a-b) for a,b in zip(values,[x,y,z,lens]))<1e-5,'camera')
     im = Image.open(path/'frame.png')
     require(im.size==(cfg['width'],cfg['height']) and im.convert('L').getextrema()[1]>20,'frame')
-    return dict(keyframes=len(cfg['camera']),frame=c['frame'])
+    return dict(keyframes=len(cfg['camera']),frame=c['frame'],frames=s.frame_end,fps=cfg['fps'])

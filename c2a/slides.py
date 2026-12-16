@@ -1,5 +1,6 @@
 """Local export adapter for the bundled JS presentation runtime."""
 from pathlib import Path
+from io import BytesIO
 import os
 import shutil
 import subprocess
@@ -23,6 +24,7 @@ def author(c,path,temp):
 
 
 def build(c,path):
+    (ROOT/'work').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT/'work') as name:
         temp = Path(name)
         author(c,path,temp)
@@ -32,17 +34,26 @@ def build(c,path):
         subprocess.run(['pdftoppm','-scale-to','960','-png',path/'showcase.pdf',path/'page'],check=True)
 
 
+def workbook_values(deck):
+    books = [p for p in deck.namelist() if p.endswith('.xlsx')]
+    require(len(books)==1,'embedded chart workbook')
+    with zipfile.ZipFile(BytesIO(deck.read(books[0]))) as workbook:
+        table = ET.fromstring(workbook.read('xl/worksheets/sheet1.xml'))
+        return [float(v.text) for v in table.findall('.//{*}c/{*}v')]
+
+
 def verify(c,path):
     with zipfile.ZipFile(path/'showcase.pptx') as deck:
         names = deck.namelist()
         slides = [p for p in names if p.startswith('ppt/slides/slide') and p.endswith('.xml')]
         charts = [p for p in names if '/charts/chart' in p and p.endswith('.xml')]
         require(len(slides)==c['pages'] and len(charts)==1,'page/chart count')
-        require(any(p.endswith('.xlsx') for p in names),'embedded chart workbook')
         chart = ET.fromstring(deck.read(charts[0]))
         values = [float(v.text) for v in chart.findall('.//{*}val//{*}pt/{*}v')]
-        keys = json.loads((ROOT/'outputs/flight/flight.json').read_text())['camera']
+        name = c['source']
+        keys = json.loads((ROOT/'outputs'/name/f'{name}.json').read_text())['camera']
         require(values==[k[3] for k in keys],'chart values')
+        require(values==workbook_values(deck),'workbook data mismatch')
         for slide in slides:
             require(ET.fromstring(deck.read(slide)).find('.//{*}t') is not None,'editable text')
     require(len(list(path.glob('page-*.png')))==c['pages'],'office render')

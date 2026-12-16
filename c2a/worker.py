@@ -13,10 +13,11 @@ def require(condition,message):
 
 
 def run():
-    kind,mode,path = sys.argv[1:]
+    kind,mode,path,report = sys.argv[1:]
     job = json.load(sys.stdin)
     adapter = importlib.import_module('c2a.'+kind)
     result = getattr(adapter,mode)(job,Path(path))
+    Path(report).write_text(json.dumps(result))
     if result is not None:
         print(json.dumps(result,ensure_ascii=False))
 

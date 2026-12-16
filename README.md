@@ -1,4 +1,57 @@
-# Blender 动画工作台
+# Astra Blender · Coding2Anything 制作与评测
+
+[六个案例与操作手册](docs/index.html) · [逐项验收结果](docs/assessment.json) · [研究地图与开源项目](docs/coding2anything.html) · [动画制作详解](docs/blender-pipeline.html)
+
+保留原有四部影片和制作工具。新增六个可独立验收的样例。Agent 根据需求编写 JSON 和适配器，运行时在本地执行已有代码。只改自然语言 brief 不会改模型。
+
+| 案例 | 主文件 | 输入和回读 |
+|---|---|---|
+| flight | [工程](outputs/flight/flight.blend) · [成片](outputs/flight/flight.mp4) | 重渲第 83 帧、读取关键帧、完整解码原片 |
+| trajectory | [CSV](artifacts/trajectory/flight.csv) · [SVG](artifacts/trajectory/trajectory.svg) · [PDF](artifacts/trajectory/trajectory.pdf) | 两套真实相机世界矩阵和焦距，每套 144 帧 |
+| arcade | [DXF](artifacts/arcade/arcade.dxf) · [预览](artifacts/arcade/arcade.svg) | 分层实体、两项尺寸和 8 个柱心 |
+| pavilion | [IFC4](artifacts/pavilion/pavilion.ifc) · [BLEND](artifacts/pavilion/pavilion.blend) | 从 arcade 配置读柱网，米制构件可解析、可网格化 |
+| lantern | [BLEND](artifacts/lantern/shade.blend) · [STL](artifacts/lantern/shade.stl) | 重新导入毫米网格，检查封闭边、方向、外径和高度 |
+| showcase | [PPTX](artifacts/showcase/showcase.pptx) · [PDF](artifacts/showcase/showcase.pdf) | 原生文字与图表、内嵌表格、LibreOffice 转档 |
+
+### 在本项目根目录运行
+
+```bash
+python3 -B -m c2a list
+python3 -B -m c2a verify all
+python3 -B -m c2a build all --out work/run1 --report work/run1.json
+python3 -B -m c2a verify all --out work/run1
+python3 -B -m unittest discover -s tests -v
+```
+
+将 all 换成任一案例名即可单独运行。build 拒绝覆盖已有案例及报告，重建要换新路径。默认目录 artifacts/ 已有样例。每个案例先在临时目录生成并回读，成功后交付 spec.json、设计文件、预览和带 SHA-256 的 receipt.json。某一项失败时命令退出码为 1，已通过的案例保留。--report 汇总每个案例的结果与可比较指标。PPT 从同一输出根目录读取 flight、trajectory、pavilion 和 lantern。单独重建 PPT 前要先得到四项依赖。
+
+### 换机器时准备环境
+
+已在 Apple Silicon 本机验证。只需查看样例时可直接打开 docs/index.html。安装命令仅用于新环境，已有同名环境时跳过对应步骤。命令行需有 uv、FFmpeg 和 ffprobe。主程序使用 Python 3.10 或以上。下列版本来自本机环境，其他平台需有兼容的二进制包。
+
+```bash
+uv venv --python 3.13 work/env
+uv pip install --python work/env/bin/python bpy==5.3.1 pillow==13.0.0 numpy==2.5.5 pyyaml==6.0.5
+uv venv --python 3.13 work/dxf-env
+uv pip install --python work/dxf-env/bin/python ezdxf==1.4.5 pillow==13.0.0
+uv venv --python 3.12 work/ifc
+uv pip install --python work/ifc/bin/python ifcopenshell==0.9.0.post1 numpy==2.5.5
+uv venv --python 3.10 work/plot
+uv pip install --python work/plot/bin/python matplotlib==3.10.8 numpy==1.26.4
+export C2A_SCIENCE_PYTHON="$PWD/work/plot/bin/python"
+```
+
+- 主程序原生使用当前 Python 做绘图，也可像上面这样指定独立环境。其他解释器可用 C2A_FILM_PYTHON、C2A_DESIGN_PYTHON、C2A_ARCHITECTURE_PYTHON、C2A_CAD_PYTHON、C2A_SLIDES_PYTHON 指定绝对路径。建筑预览和相机采集也调用 film 解释器。
+- PPT 重建使用 Codex 桌面运行时。C2A_BUNDLE 默认为 ~/.cache/codex-runtimes/codex-primary-runtime/dependencies，需包含 node/bin/node、node/node_modules/@oai/artifact-tool 和 python/bin/python3。C2A_SLIDE_TOOLS 指向演示工具的 container_tools 目录，默认在本机 Codex 插件缓存里查找。另需 Alibaba PuHuiTi 字体、LibreOffice 的 soffice（可设 C2A_OFFICE）和 Poppler 的 pdftoppm。仓库未分发这些依赖。单独运行 verify showcase 仅读已交付文件及依赖，无需安装制稿软件。
+- 测试中的 DXF 负例需要 CAD 环境。命令行的进程隔离解决不同 SDK 的版本问题，不提供安全沙箱。只运行已审阅的程序。
+
+### 自定义任务
+
+给 Agent 的示例需求为「复制 lantern 为 lantern48，改成 48 道肋纹，保持外径 228 mm 和高度 160 mm。输出网格和源场景，检查封闭性，保留旧版。」复制 cases/lantern.json 到 cases/lantern48.json，改 ribs 和 brief 后运行 `python3 -B -m c2a build lantern48 --out work/variant`。输出归入 work/variant/lantern48/。改几何要重建，手工调整请另存，直接修改已验收文件会触发哈希校验。
+
+要加新品类，在 [RUNTIMES](c2a/__main__.py) 注册 adapter，增加 c2a/ADAPTER.py 的 build(job, path) 和 verify(job, path)，后者返回可序列化指标或抛出异常。在 cases/ 下新增描述，按需声明 depends。当前案例各自使用一层文件目录，PPT 是暮潮专用版式。参见 [CAD 实现](c2a/cad.py) 和 [失败对照](tests/test_framework.py)。
+
+## 原有 Blender 动画工作台
 
 从根目录运行 `work/env/bin/python -B pipeline/check_projects.py` 可对所有成片项目分别重建一个测试帧、重开 .blend、校验视频。测试帧写入 work/smoke/，不覆盖交付文件。
 

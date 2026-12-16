@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coding2Anything 制作与评测手册 · 暮潮</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:76px}body{margin:0;background:#f7f6f0;color:#183639;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+main,nav,header>div,footer>div{width:min(1140px,90%);margin:auto}a{color:#08645f;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:#b75424}header,footer{background:#0d3034;color:#fff9ec}header>div{padding:56px 0;display:grid;grid-template-columns: .9fr 1.3fr;gap:5%;align-items:center}
+header a,footer a{color:#9ae9d1}h1,h2,h3{line-height:1.25;margin:.48em 0;letter-spacing:-.03em}
+h1{font-size:clamp(30px,3.5vw,49px)}h2{font-size:clamp(26px,3vw,38px)}h3{font-size:26px}header p{color:#d4e4df}
+video,img{display:block;width:100%}video{aspect-ratio:16/9;background:#102831}figure{margin:0}figcaption,.small{font-size:14px;margin-top:12px}
+nav{display:flex;gap:28px;align-items:center;padding:14px 0;position:sticky;top:0;background:#f7f6f0;overflow:auto;white-space:nowrap;border-bottom:1px solid #bbc8c4;z-index:1}
+nav a{text-decoration:none;font-weight:600;font-size:15px}section{padding:48px 0;border-bottom:1px solid #c6d1c9}
+.meta{font:600 13px/1.6 ui-monospace,monospace;color:#975025;letter-spacing:.09em;margin-top:18px}header .meta{color:#f3c27f}
+.grid,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:46px 4%;margin-top:28px}
+article{display:flex;flex-direction:column;align-items:flex-start;min-width:0}.visual{width:100%;background:#fff}
+.visual img{aspect-ratio:1.65;object-fit:contain}.visual[href$="arcade.svg"]{background:#202123}.visual[href$="frame.png"]{background:#122c33}
+strong{color:#08645f}.files{display:flex;gap:9px 18px;flex-wrap:wrap;margin-top:auto;font-weight:600}.small a{color:#4e6364}
+p{margin:10px 0 18px}.intro{max-width:840px}.step{border-top:2px solid #26736a;padding:16px 0}.step b{font-size:19px}
+code,pre{font:14px/1.8 ui-monospace,Menlo,monospace}code{overflow-wrap:anywhere;background:#e5ece6;padding:2px 6px}pre{padding:20px;background:#123539;color:#fffae9;overflow:auto}
+summary{cursor:pointer;color:#0b6864;font-weight:600}details{padding:12px 0;border-top:1px dotted #adbbb8}
+table{border-collapse:collapse;width:100%;min-width:650px}td,th{padding:13px;text-align:left;border-bottom:1px solid #c4d1ca;vertical-align:top}th{background:#e7ede6}td:first-child{width:22%}
+.table{overflow:auto}aside{padding:18px 24px;background:#e5ede6;border-left:4px solid #067567;margin:20px 0}
+footer>div{padding:30px 0}footer a{margin-right:18px}
+@media(max-width:800px){header>div,.grid,.split{grid-template-columns:1fr;gap:28px}header>div,section{padding:28px 0}.visual img{aspect-ratio:auto}nav{gap:20px}}
+</style></head>
+<body><header><div><div><div class="meta">ASTRA BLENDER　/　2026.12.16</div>
+<h1>Coding2Anything<br>从镜头到设计提案</h1>
+<p>用同一个海上拱廊主题，追踪 Agent 如何把创意写成代码，再从设计文件里读回可核验的结果。</p>
+<a href="#cases">查看六类产物 ↓</a>　<a href="assessment.json">验收记录 6 / 6</a></div>
+<figure><video controls playsinline preload="none" poster="../artifacts/flight/frame.png" src="../outputs/flight/flight.mp4"></video>
+<figcaption>《暮潮》初版 · 播放完整 6 秒　<a href="../outputs/tidal/tidal.mp4">对照修订版</a></figcaption></figure></div></header>
+<nav><a href="#sop">制作原理</a><a href="#cases">案例与源文件</a><a href="#run">本地复现</a><a href="#judge">如何评测</a><a href="#research">代码与 GUI</a><a href="coding2anything.html">71 条文献 ↗</a></nav>
+<main><section id="sop"><div class="meta">01　/　WORKFLOW</div><h2>一句需求，怎样变成可编辑的作品？</h2>
+<p class="intro">以“沿水面穿过石拱，镜头先降后升，最后看到灯塔”为例。Agent 负责理解这句话、拆解任务和写程序。程序保存明确的坐标、曲线和材质，制作软件计算结果。最后，独立进程重开文件，检查目标有没有落实。</p>
+<div class="split">
+<div class="step"><b>01　固定输入</b><p>把创意写入<a href="../outputs/flight/flight.json">镜头表</a>。五个时刻各有位置、目标、滚转和焦距。第 3 个时刻为 0.57，映射到第 1 + round(0.57 × 143) = 83 帧，镜头高度 1.05，焦距 22 mm。</p></div>
+<div class="step"><b>02　创建真正的三维场景</b><p><a href="../pipeline/coast.py">场景代码</a>构造几何、海面和光照效果。<a href="../pipeline/motion.py">相机脚本</a>写入位移、四元数旋转和焦距关键帧。Blender 插值，近处石柱与远处灯塔因深度差产生不同的视差。</p></div>
+<div class="step"><b>03　逐帧求值和合成</b><p><a href="../pipeline/film.py">Python 命令</a>在本地加载 Blender 的 bpy 模块，无需打开桌面应用。Cycles 从三维场景渲染 144 张图。Pillow 再加柔光和暗角，FFmpeg 将编号 PNG 和音轨编码为 H.264 / AAC。位图产生于渲染和后期环节。</p></div>
+<div class="step"><b>04　复用和核验</b><p>从两套工程导出 144 行相机数据，绘图并生成可编辑 PPT。CAD 和建筑模型共用另设的概念柱网，灯罩单独参数化。它们沿用主题，未从影片反推真实工程尺寸。</p></div>
+</div>
+<a href="blender-pipeline.html">查看三维线框、原始帧、后期与动画 SOP →</a>　<a href="gallery.html">浏览原动画项目 →</a></section>
+<section id="cases"><div class="meta">02　/　DELIVERABLES</div><h2>六类产物，逐个打开检查</h2>
+<p>点击预览可放大。需要改参数时先看任务 JSON，需要手工调细节时打开对应的原生文件。</p>
+<div class="grid"><article id="flight">
+<a href="../artifacts/flight/frame.png" class="visual"><img src="../artifacts/flight/frame.png" alt="暮潮穿越实物预览"></a>
+<div class="meta">01　/　三维动画　·　FLIGHT</div>
+<h3>暮潮穿越</h3><strong>6 秒 · 1280 × 720 · 24 fps</strong><p>从工程重渲第 83 帧，核对 5 个相机关键帧并完整解码原片。画面为后期处理前的 Cycles 输出。</p>
+<div class="files"><a href="../outputs/flight/flight.mp4">原片 MP4</a><a href="../outputs/flight/flight.blend">工程 BLEND</a><a href="../artifacts/flight/motion.json">轨迹摘要</a><a href="blender-pipeline.html">完整教程</a></div>
+<div class="small"><a href="../cases/flight.json">任务参数</a>　<a href="../c2a/film.py">生成与检查代码</a>　<a href="../artifacts/flight/receipt.json">文件清单</a></div></article>
+<article id="trajectory">
+<a href="../artifacts/trajectory/trajectory.png" class="visual"><img src="../artifacts/trajectory/trajectory.png" alt="两版运镜对照实物预览"></a>
+<div class="meta">02　/　科研绘图　·　TRAJECTORY</div>
+<h3>两版运镜对照</h3><strong>144 对样本 · 最大绝对差 0</strong><p>读取两个 .blend 的相机世界矩阵和焦距。两份数据逐项相同，图中仅画一条曲线。高度取世界坐标 Z，圆点间隔 0.5 秒。</p>
+<div class="files"><a href="../artifacts/trajectory/trajectory.svg">矢量 SVG</a><a href="../artifacts/trajectory/trajectory.pdf">PDF</a><a href="../artifacts/trajectory/flight.csv">初版 CSV</a><a href="../artifacts/trajectory/tidal.csv">修订 CSV</a></div>
+<div class="small"><a href="../cases/trajectory.json">任务参数</a>　<a href="../c2a/science.py">生成与检查代码</a>　<a href="../artifacts/trajectory/receipt.json">文件清单</a></div></article>
+<article id="arcade">
+<a href="../artifacts/arcade/arcade.svg" class="visual"><img src="../artifacts/arcade/arcade.svg" alt="拱廊立面与柱网实物预览"></a>
+<div class="meta">03　/　二维 CAD　·　ARCADE</div>
+<h3>拱廊立面与柱网</h3><strong>73 个实体 · 2 个尺寸标注</strong><p>用圆弧、直线和多段线绘图。回读 DXF 检查图层中的 8 个柱心与标注，横跨 7,260 mm，纵向总轴距 21,000 mm。</p>
+<div class="files"><a href="../artifacts/arcade/arcade.dxf">分层 DXF</a><a href="../artifacts/arcade/arcade.svg">放大 SVG</a></div>
+<div class="small"><a href="../cases/arcade.json">任务参数</a>　<a href="../c2a/cad.py">生成与检查代码</a>　<a href="../artifacts/arcade/receipt.json">文件清单</a></div></article>
+<article id="pavilion">
+<a href="../artifacts/pavilion/pavilion.png" class="visual"><img src="../artifacts/pavilion/pavilion.png" alt="滨水遮阳廊实物预览"></a>
+<div class="meta">04　/　建筑 BIM　·　PAVILION</div>
+<h3>滨水遮阳廊</h3><strong>IFC4 · 62 个构件 · 43 根格栅</strong><p>与 CAD 共用柱网参数，毫米转米后创建柱、梁和板。回读 IFC 拉伸实体并三角化，用这些几何生成可编辑的 Blender 展示场景。</p>
+<div class="files"><a href="../artifacts/pavilion/pavilion.ifc">构件 IFC</a><a href="../artifacts/pavilion/pavilion.blend">工程 BLEND</a><a href="../artifacts/pavilion/grid.json">柱网参数</a></div>
+<div class="small"><a href="../cases/pavilion.json">任务参数</a>　<a href="../c2a/architecture.py">生成与检查代码</a>　<a href="../artifacts/pavilion/receipt.json">文件清单</a></div></article>
+<article id="lantern">
+<a href="../artifacts/lantern/shade.png" class="visual"><img src="../artifacts/lantern/shade.png" alt="青釉螺旋灯罩实物预览"></a>
+<div class="meta">05　/　工业设计　·　LANTERN</div>
+<h3>青釉螺旋灯罩</h3><strong>高 160 mm · 36 道肋纹</strong><p>用径向轮廓生成内外壁，连接上下环口。重新导入 STL，检查 120,960 个三角面组成的网格边是否封闭、方向一致，并核对高度与外径。</p>
+<div class="files"><a href="../artifacts/lantern/shade.blend">材质 BLEND</a><a href="../artifacts/lantern/shade.stl">网格 STL</a><a href="../artifacts/lantern/shade.png">渲染 PNG</a></div>
+<div class="small"><a href="../cases/lantern.json">任务参数</a>　<a href="../c2a/design.py">生成与检查代码</a>　<a href="../artifacts/lantern/receipt.json">文件清单</a></div></article>
+<article id="showcase">
+<a href="../artifacts/showcase/page-2.png" class="visual"><img src="../artifacts/showcase/page-2.png" alt="暮潮设计提案实物预览"></a>
+<div class="meta">06　/　演示文稿　·　SHOWCASE</div>
+<h3>暮潮设计提案</h3><strong>4 页 · 1 张原生图表 · 1 份内嵌工作簿</strong><p>图片来自渲染，文字可独立编辑。第 2 页用等距分类轴展示五个关键帧。工作簿、图表和镜头配置的高度值逐项一致。</p>
+<div class="files"><a href="../artifacts/showcase/showcase.pptx">编辑 PPTX</a><a href="../artifacts/showcase/showcase.pdf">预览 PDF</a><a href="../c2a/deck.mjs">排版脚本</a></div>
+<div class="small"><a href="../cases/showcase.json">任务参数</a>　<a href="../c2a/slides.py">生成与检查代码</a>　<a href="../artifacts/showcase/receipt.json">文件清单</a></div></article></div></section>
+<section id="run"><div class="meta">03　/　REPLAY</div><h2>在项目根目录复现</h2>
+<p>先验证已交付文件，再到新目录生成副本。初次配置见 <a href="../README.md">README</a>。已有目录会被保护。下次重建请换一个目录名。</p>
+<pre>python3 -B -m c2a list
+python3 -B -m c2a verify all
+python3 -B -m c2a build all --out work/demo1 --report work/demo1.json
+python3 -B -m c2a verify all --out work/demo1</pre>
+<p>新框架只重渲视频的第 83 帧，并解码已交付的完整视频，节省渲染成本。要重做全部帧，沿用 <a href="../pipeline/film.py">pipeline/film.py</a>，用新片名和独立目录防止覆盖。</p>
+<details open><summary>试一次改稿，把灯罩从 36 道肋纹改成 48 道</summary>
+<p>将 <a href="../cases/lantern.json">lantern.json</a> 复制为 <code>cases/lantern48.json</code>，将 ribs 设为 48，并同步更新 brief。执行以下命令。新 STL、渲染和工程都在 work/variant/lantern48/ 下。brief 记录意图，程序读取具体参数。更换品类时需要 Agent 补充建模逻辑。</p>
+<pre>python3 -B -m c2a build lantern48 --out work/variant
+python3 -B -m c2a verify lantern48 --out work/variant</pre></details>
+<details><summary>目录、依赖与扩展约定</summary><p><code>outputs/片名/</code> 保留每部动画的源文件和成片。<code>cases/</code> 存放任务。<code>artifacts/案例名/</code> 保存交付物、参数快照 spec.json 与含 SHA-256 的 receipt.json。<code>work/</code> 保存环境和实验副本。</p>
+<p><a href="../c2a/__main__.py">入口</a>按 depends 排序，先完成图像和数据，再组装演示文稿。单独构建 showcase 需要同一输出根目录中已有四个依赖。pavilion 读取 arcade 的配置，独立生成 IFC。<a href="../c2a/worker.py">执行进程</a>调用对应模块的 build 和 verify，先写临时目录，回读通过后才发布该案例。</p>
+<p>新领域需要注册解释器、实现两个函数、添加一组任务和一个应失败的反例。现有适配器针对这些案例设计。独立进程可隔离库版本，不能代替对执行代码的安全审阅。</p></details></section>
+<section id="judge"><div class="meta">04　/　EVALUATION</div><h2>验收能证明什么？</h2>
+<p>本机从空输出目录重建六例，并分别回读原件与重建件。两份验收结果里的指标完全相同。IFC 的全局标识、文档元数据等可能变化，跨次生成不要求字节级相同。</p>
+<div class="table"><table><thead><tr><th>证据</th><th>自动检查</th><th>尚需判断</th></tr></thead><tbody>
+<tr><td><a href="assessment.json">6 / 6 个示例通过</a></td><td>文件清单与参数、原生格式、案例特定约束。每个案例只有一次交付记录。</td><td>不能据此推断通用 Agent 成功率、审美排名或节省的 token。</td></tr>
+<tr><td><a href="../tests/test_framework.py">7 项测试</a></td><td>损坏、缺件、参数漂移、覆盖保护、失败不发布、依赖排序和图纸尺寸错误。把预期跨度增加 50 mm，DXF 校验会拒绝。</td><td>哈希校验发现交付后变动。若同步修改回执，还需独立的外部基准。</td></tr>
+<tr><td>编辑与呈现</td><td>重开模型、解析图表及内嵌数据。LibreOffice 将 PPTX 导出成 PDF 后检查四页预览。</td><td>字体替换、遮挡、运镜审美应在实际观看端复核。本次未用 Microsoft PowerPoint 测试。</td></tr>
+<tr><td>设计边界</td><td>柱心一致、几何可以展开、网格封闭、尺寸匹配。STL 按毫米解释。</td><td>未做结构计算、碰撞审查、热设计、最小壁厚或可制造性验证，仅供概念设计。</td></tr>
+</tbody></table></div></section>
+<section id="research"><div class="meta">05　/　RESEARCH</div><h2>代码能覆盖同样功能，GUI 还做什么？</h2>
+<p class="intro">如果接口同时覆盖操作、状态读取和准确回读，批量生产优先写代码。比如 144 帧相机矩阵可以直接逐项相减，逐帧用鼠标查数既慢又难复核。一次性任务要算上开发接口的时间。更精细的画面还取决于造型、材质、灯光与迭代反馈。</p>
+<aside>可以用同一验收标准比较两条路径的总耗时。总耗时 = 初始适配时间 + 批次数 ×（执行 + 验证 + 返工）。脚本能自动导出预览时，视觉检查也可以脱离 GUI 操作。保留 GUI Agent 来处理仅图形界面开放的插件、弹窗和目标软件的最终显示。</aside>
+<p><a href="https://arxiv.org/abs/2606.24551">GUI vs. CLI</a> 在 18 款应用的 440 个任务上匹配目标、初始状态与终态验证。最强 GUI 的全通过率为 59.1%，原始技能下最强 CLI 为 48.2%，借助验证器增强技能后 CLI 为 69.3%。各端动作与技能覆盖仍不同，且增强方法用到了验证器。这些数字衡量任务达成，无法直接回答同覆盖下谁更快、更美。</p>
+<p><a href="https://arxiv.org/abs/2610.41432">Hybrid Computer Use</a> 结合代码、语义界面与视觉。<a href="https://arxiv.org/abs/2606.09426">WeaveBench</a> 刻意选择需要混合操作的任务。对本项目最实用的分工是先走文件接口，再检查渲染，对显示异常才进入目标软件定位问题。</p>
+<h3>哪些开源实现值得借鉴？</h3>
+<div class="table"><table><thead><tr><th>方向</th><th>可参考的实现</th><th>本地选择</th></tr></thead><tbody>
+<tr><td>组织与执行</td><td><a href="https://github.com/OpenDCAI/Coding2Anything">Coding2Anything</a> 研究目录，<a href="https://github.com/HKUDS/CLI-Anything">CLI-Anything</a> 命令封装，<a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra">Astra</a> 案例配方</td><td>借鉴任务拆解，自行实现执行与回读。配方可以引导镜头和迭代，不能补齐缺失的工程和资产。</td></tr>
+<tr><td>动画与绘图</td><td><a href="https://github.com/ianhuang0630/BlenderAlchemyOfficial">BlenderAlchemy</a> 用渲染反馈改场景，<a href="https://github.com/matplotlib/matplotlib">Matplotlib</a> 生成图形</td><td>实际使用 bpy 和 Matplotlib。保留可编辑场景与原始 CSV。</td></tr>
+<tr><td>CAD 与 BIM</td><td><a href="https://github.com/mozman/ezdxf">ezdxf</a> 与 <a href="https://github.com/IfcOpenShell/IfcOpenShell">IfcOpenShell</a></td><td>实际读写 DXF 和 IFC。没有自动操控 AutoCAD，未生成 DWG。</td></tr>
+<tr><td>工业设计</td><td><a href="https://github.com/CadQuery/cadquery">CadQuery</a> 参数实体，<a href="https://github.com/mikedh/trimesh">Trimesh</a> 网格分析</td><td>当前使用 bpy 和 BMesh。若要精确实体与 STEP 交换，可另接 CadQuery。</td></tr>
+<tr><td>演示文稿</td><td><a href="https://github.com/icip-cas/PPTAgent">PPTAgent</a> 布局与内容，<a href="https://github.com/gitbrent/PptxGenJS">PptxGenJS</a> 写入原生对象</td><td>实际采用 Codex 本地 Artifact Tool 和 LibreOffice。重建 PPT 需要该运行时，其他案例可独立运行。</td></tr>
+</tbody></table></div>
+<p><a href="coding2anything.html">深入调研、评测方法与 71 条文献索引 →</a>　<a href="https://arxiv.org/abs/2612.11844">综述原文 ↗</a></p></section>
+</main><footer><div><a href="#sop">返回原理</a><a href="../README.md">运行说明</a><a href="assessment.json">查看全部验收值</a></div></footer></body></html>
