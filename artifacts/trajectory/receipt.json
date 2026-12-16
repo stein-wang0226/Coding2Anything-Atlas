@@ -1,0 +1,12 @@
+{
+  "adapter": "science",
+  "build_seconds": 4.52,
+  "sha256": {
+    "flight.csv": "9c91f74f03d9e5b4187ead9c9b01a3a6ea8ce82ab5c768503b6df2e1bc943549",
+    "spec.json": "618322c643ecd74d18305fe58d368b2162fb3891420189a9b1a79b4eb3a77911",
+    "tidal.csv": "9c91f74f03d9e5b4187ead9c9b01a3a6ea8ce82ab5c768503b6df2e1bc943549",
+    "trajectory.pdf": "d647856c2d7aba0f85184e6ad4bc0ac9f933724ab11665c14e312bbe2dd18ea5",
+    "trajectory.png": "429e1a08d32098d0da8818edfd903926cbe1d9a3fcfa7538b60f5fb0c4296931",
+    "trajectory.svg": "41daf38c67daab393b4d863b28c4b1c1e3171c59a30b0737fedecc4c98effc83"
+  }
+}

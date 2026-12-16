@@ -1,0 +1,11 @@
+{
+  "adapter": "science",
+  "brief": "从两份真实工程逐帧提取世界矩阵和焦距，绘制镜头轨迹与镜头焦距，检查修订一致性",
+  "projects": [
+    "flight",
+    "tidal"
+  ],
+  "frames": 144,
+  "fps": 24,
+  "tolerance": 1e-06
+}

@@ -1,0 +1,10 @@
+{
+  "adapter": "cad",
+  "brief": "拱廊正立面和柱网平面，单位 mm，概念尺寸",
+  "span": 7260,
+  "pitch": 7000,
+  "axes": 4,
+  "rise": 3200,
+  "ring": 380,
+  "segments": 35
+}

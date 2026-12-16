@@ -1,1 +1,1 @@
-{"round":3,"limit":3,"status":"complete","goal":"tidal 6s 720p","verified":{"smoke":["attention","flight","kinetic","tidal"],"decoded":144,"renderSeconds":377.51,"skillValid":true,"traceFrames":[83,144]},"report":"docs/blender-pipeline.html","audit":"outputs/tidal/tidal.audit.json"}
+{"round":1,"limit":3,"goal":"local Coding2Anything production and evaluation","verified":["film native render and 144-frame decode","arcade DXF 8 columns","trajectory 144 pairs and 5 keys"],"next":"architectural, industrial and PPT adapters"}
