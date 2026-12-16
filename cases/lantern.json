@@ -1,0 +1,10 @@
+{
+  "adapter": "design",
+  "brief": "拱廊吊灯的参数化陶瓷灯罩，起伏肋纹、收口挂颈和黄铜色边缘。单位 mm，仅概念模型。",
+  "ribs": 36,
+  "height": 160,
+  "radius": 114,
+  "neck": 25,
+  "thickness": 3,
+  "flute": 3.6
+}

@@ -1,0 +1,13 @@
+{
+  "adapter": "slides",
+  "brief": "本地可编辑的设计案例演示，图片来自实际交付工程，折线图绑定五个关键帧的高度。",
+  "title": "暮潮",
+  "source": "flight",
+  "depends": [
+    "flight",
+    "lantern",
+    "pavilion",
+    "trajectory"
+  ],
+  "pages": 4
+}

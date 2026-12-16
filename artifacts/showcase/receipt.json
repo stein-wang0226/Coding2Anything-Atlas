@@ -1,0 +1,13 @@
+{
+  "adapter": "slides",
+  "build_seconds": 17.63,
+  "sha256": {
+    "page-1.png": "ba50440e633194d2f7f975b883fa0ae8ea69b38dcb1a0d8dddd2964b87616881",
+    "page-2.png": "978e67eb6e4c9faa4b0827c286dad502c6e44666f88506c131158cae86d3a166",
+    "page-3.png": "a229c31372d6e8a400efdb6b6ae8ecbebfdb3492d456f2a00792fc6982bc62b7",
+    "page-4.png": "1c4e82c6488ecb11966ca39131afaac53a44dae7e42b90dc329997a7e7c2aa37",
+    "showcase.pdf": "1faa3c10d51e17f447b90c0d3f58aa241a7efdf7f19f88530eec8dceaa148976",
+    "showcase.pptx": "83b502f2d0ddf9517d2b62efd47e4651dee7418fbc42baea4d03b42f803451b9",
+    "spec.json": "f9e125445dccf88c679c02c8ab44302d601b6647f7616a6aa42d8f2808500b1c"
+  }
+}
