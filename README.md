@@ -25,6 +25,25 @@ python3 -B -m unittest discover -s tests -v
 
 将 all 换成任一案例名即可单独运行。build 拒绝覆盖已有案例及报告，重建要换新路径。默认目录 artifacts/ 已有样例。每个案例先在临时目录生成并回读，成功后交付 spec.json、设计文件、预览和带 SHA-256 的 receipt.json。某一项失败时命令退出码为 1，已通过的案例保留。--report 汇总每个案例的结果与可比较指标。PPT 从同一输出根目录读取 flight、trajectory、pavilion 和 lantern。单独重建 PPT 前要先得到四项依赖。
 
+### 独立验收
+
+[四层检查报告](docs/acceptance.html) · [验收值](docs/acceptance.json) · [独立基准](acceptance/baseline.json) · [目检记录](acceptance/reviews.json)
+
+生成端 verify 继续检查配置和产物自洽。judge 在独立进程读回六种实际案例，预期值单独保存在 acceptance/。视觉检查由程序扫描加有记录的抽样目检组成。已有工程和实测值的适用范围见报告。严格版本不会把缺失或过期的目检算作通过。
+
+```bash
+# Additional dependencies for the independent readers
+uv pip install --python work/dxf-env/bin/python resvg-py==0.5.0
+# Run in a Python environment with Pillow (tested with 12.0.0)
+python3 -B -m c2a judge all --report work/judgement.json
+python3 -B -m c2a build all --judge --out work/next --report work/next.json
+python3 -B -m c2a judge all --out work/next --report work/review-queue.json
+```
+
+第三条验收命令在新文件等待目检时返回 2。自动检查失败、明确拒绝或读取出错返回 1，严格验收全部通过返回 0。仅运行自动部分用 judge --automatic，此选项允许 pending，仍会拒绝 fail。build --judge 在逐项交付前执行自动部分，保留 pending 标记。默认 build 和 verify 保持原行为。各次运行请选新报告路径。
+
+新增项目需先根据真实需求单独写基准、明确可测字段和目检项目，再实现原生读取器、反例和预览检查。当前六个案例有专用规则，不能仅换项目名套用。每次变更先检查失败证据，避免用新输出覆盖目标值。
+
 ### 换机器时准备环境
 
 已在 Apple Silicon 本机验证。只需查看样例时可直接打开 docs/index.html。安装命令仅用于新环境，已有同名环境时跳过对应步骤。命令行需有 uv、FFmpeg 和 ffprobe。主程序使用 Python 3.10 或以上。下列版本来自本机环境，其他平台需有兼容的二进制包。

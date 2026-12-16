@@ -5,6 +5,11 @@ description: Turn a free-form Chinese or English animation brief into editable B
 
 Work from the project root containing pipeline/film.py. Respect AGENTS.md and existing approvals. Create outputs/NAME/NAME.json and outputs/NAME/NAME.py for each new film. Use a unique NAME. Keep shared code under pipeline/ and caches under work/NAME/. Never scatter files in outputs/. Preserve existing movies and hand-edited blends.
 
+## Define acceptance before generation
+Keep a separate copy of the original brief and record its measurable targets, visual criteria and assumptions before editing a scene. Review changes to those targets separately from the generated output. Include a failing example for every new constraint. Never infer expected values from the candidate being judged.
+
+For the registered flight regression, run python3 -B -m c2a judge flight after the standard checks. When creating a new case, add its own independent reader, baseline and negative control before claiming four-layer coverage. A normal render or verify pass alone does not establish visual acceptance. Inspect actual frames and record reviewer, evidence, decision and limitations for the matching fingerprint. See docs/acceptance.html for commands and review states.
+
 ## Direct the shot
 Read the prompt or outputs/NAME/brief.txt. Record subject, reveal, length, palette, frame, audio and budget in the new config. Default to one original six-second shot at 1280×720, 24 fps when cost matters. Use local code and original geometry unless asked otherwise.
 

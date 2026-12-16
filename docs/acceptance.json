@@ -1,0 +1,715 @@
+{
+  "baseline_sha256": "9461dc2bbeaa7aa99af7d943bef690897d391cba05f3f161f8de33b58cec335a",
+  "automatic": false,
+  "cases": {
+    "flight": {
+      "passed": true,
+      "automatic_pass": true,
+      "layers": {
+        "format": {
+          "status": "pass",
+          "checks": {
+            "streams": {
+              "expected": [
+                "h264",
+                "aac"
+              ],
+              "observed": [
+                "h264",
+                "aac"
+              ],
+              "passed": true
+            },
+            "blend_camera": {
+              "expected": "PERSP",
+              "observed": "PERSP",
+              "passed": true
+            }
+          }
+        },
+        "geometry": {
+          "status": "pass",
+          "checks": {
+            "frames": {
+              "expected": 144,
+              "observed": 144,
+              "passed": true
+            },
+            "fps": {
+              "expected": "24/1",
+              "observed": "24/1",
+              "passed": true
+            },
+            "mesh": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "scene_range": {
+              "expected": [
+                1,
+                144
+              ],
+              "observed": [
+                1,
+                144
+              ],
+              "passed": true
+            },
+            "audio_seconds": {
+              "expected": 6,
+              "observed": 6.0,
+              "passed": true
+            }
+          }
+        },
+        "requirements": {
+          "status": "pass",
+          "checks": {
+            "seconds": {
+              "expected": 6,
+              "observed": 6.0,
+              "passed": true
+            },
+            "size": {
+              "expected": [
+                1280,
+                720
+              ],
+              "observed": [
+                1280,
+                720
+              ],
+              "passed": true
+            },
+            "camera_z": {
+              "expected": [
+                3.8,
+                1.6,
+                1.05,
+                1.9,
+                3
+              ],
+              "observed": [
+                3.8,
+                1.6,
+                1.05,
+                1.9,
+                3.0
+              ],
+              "passed": true
+            },
+            "lens_mm": {
+              "expected": [
+                27,
+                24,
+                22,
+                25,
+                28
+              ],
+              "observed": [
+                27.0,
+                24.0,
+                22.0,
+                25.0,
+                28.0
+              ],
+              "passed": true
+            },
+            "forward": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "visual": {
+          "status": "pass",
+          "fingerprint": "ac466efe87a8b6407623500d499468606b93903ec1a4b0400e7c3a19f93835b4",
+          "rubric": "机位有向前穿越感，石柱遮挡后露出灯塔，片尾平稳。",
+          "review": {
+            "fingerprint": "ac466efe87a8b6407623500d499468606b93903ec1a4b0400e7c3a19f93835b4",
+            "verdict": "accept",
+            "reviewer": "Codex · 人工智能抽样目检",
+            "date": "2026-12-16",
+            "note": "检查原片 12 格抽帧，近处拱柱逐渐出画，灯塔由右侧露出，末段位置变化减小。抽帧无法排除帧间穿模。"
+          },
+          "previews": [
+            {
+              "file": "frame.png",
+              "size": [
+                1280,
+                720
+              ],
+              "contrast": 58.12,
+              "digest": "c0e23004568ca8ab124f6e5dc1c2da4faf8b0294916526e764a785fe321a148d"
+            }
+          ],
+          "issues": [],
+          "movie": {
+            "decoded": 144,
+            "black_frames": [],
+            "repeated_frames": []
+          }
+        }
+      }
+    },
+    "arcade": {
+      "passed": true,
+      "automatic_pass": true,
+      "layers": {
+        "format": {
+          "status": "pass",
+          "checks": {
+            "units": {
+              "expected": 4,
+              "observed": 4,
+              "passed": true
+            },
+            "audit_errors": {
+              "expected": 0,
+              "observed": 0,
+              "passed": true
+            },
+            "svg": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "geometry": {
+          "status": "pass",
+          "checks": {
+            "arcs": {
+              "expected": 4,
+              "observed": 4,
+              "passed": true
+            },
+            "closed_piers": {
+              "expected": 8,
+              "observed": 8,
+              "passed": true
+            },
+            "dimensions_mm": {
+              "expected": [
+                7260,
+                21000
+              ],
+              "observed": [
+                7260.0,
+                21000.0
+              ],
+              "passed": true
+            },
+            "full_grid": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "requirements": {
+          "status": "pass",
+          "checks": {
+            "rows": {
+              "expected": 2,
+              "observed": 2,
+              "passed": true
+            },
+            "span_mm": {
+              "expected": 7260,
+              "observed": 7260.0,
+              "passed": true
+            },
+            "displayed_mm": {
+              "expected": [
+                "7260",
+                "21000"
+              ],
+              "observed": [
+                "7260",
+                "21000"
+              ],
+              "passed": true
+            },
+            "axes_mm": {
+              "expected": [
+                0,
+                7000,
+                14000,
+                21000
+              ],
+              "observed": [
+                0.0,
+                7000.0,
+                14000.0,
+                21000.0
+              ],
+              "passed": true
+            }
+          }
+        },
+        "visual": {
+          "status": "pass",
+          "fingerprint": "7bc848584a254b790a3eaada1f71198a0564be5d98618fe4c3814d834a298942",
+          "rubric": "正立面和柱网清晰分开，标注可读。",
+          "review": {
+            "fingerprint": "7bc848584a254b790a3eaada1f71198a0564be5d98618fe4c3814d834a298942",
+            "verdict": "accept",
+            "reviewer": "Codex · 人工智能抽样目检",
+            "date": "2026-12-16",
+            "note": "打开修订后 SVG，立面和柱网分开，黄色标注分别为 7260 和 21000。缩略显示时细线和字偏小，建议放大核对。"
+          },
+          "previews": [
+            {
+              "file": "arcade.svg",
+              "size": [
+                1000,
+                393
+              ],
+              "contrast": 13.48,
+              "digest": "c1fdb3dab1b2687a96efe6e26aa70a0430c77cb02ce5d7374de47ac0e374b1f8"
+            }
+          ],
+          "issues": []
+        }
+      }
+    },
+    "lantern": {
+      "passed": true,
+      "automatic_pass": true,
+      "layers": {
+        "format": {
+          "status": "pass",
+          "checks": {
+            "materials": {
+              "expected": 2,
+              "observed": 2,
+              "passed": true
+            },
+            "mesh": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "geometry": {
+          "status": "pass",
+          "checks": {
+            "closed": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "positive_volume": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "requirements": {
+          "status": "pass",
+          "checks": {
+            "height_mm": {
+              "expected": 160,
+              "observed": 160.0,
+              "passed": true
+            },
+            "diameter_mm": {
+              "expected": 228,
+              "observed": 228.0,
+              "passed": true
+            },
+            "ribs": {
+              "expected": 36,
+              "observed": 36,
+              "passed": true
+            }
+          }
+        },
+        "visual": {
+          "status": "pass",
+          "fingerprint": "e6fd3aa526cb865679b810c867ff261d77396dfdf213f052f5835d0773b6ed9a",
+          "rubric": "肋纹连续，釉面和金色收边清楚。",
+          "review": {
+            "fingerprint": "e6fd3aa526cb865679b810c867ff261d77396dfdf213f052f5835d0773b6ed9a",
+            "verdict": "accept",
+            "reviewer": "Codex · 人工智能抽样目检",
+            "date": "2026-12-16",
+            "note": "釉面肋纹从颈部连续延伸到底沿，顶部挂口和上下金色收边均清晰。只检查了一个视角。"
+          },
+          "previews": [
+            {
+              "file": "shade.png",
+              "size": [
+                1200,
+                800
+              ],
+              "contrast": 38.37,
+              "digest": "4c47c621f4b1c38ad87c87bff679fa2d647577c7a454297fb720f938c0f24e15"
+            }
+          ],
+          "issues": []
+        }
+      }
+    },
+    "pavilion": {
+      "passed": true,
+      "automatic_pass": true,
+      "layers": {
+        "format": {
+          "status": "pass",
+          "checks": {
+            "schema": {
+              "expected": "IFC4",
+              "observed": "IFC4",
+              "passed": true
+            },
+            "metres": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "geometry": {
+          "status": "pass",
+          "checks": {
+            "storeys": {
+              "expected": 1,
+              "observed": 1,
+              "passed": true
+            },
+            "elements": {
+              "expected": 62,
+              "observed": 62,
+              "passed": true
+            },
+            "solid_count": {
+              "expected": 62,
+              "observed": 62,
+              "passed": true
+            },
+            "full_grid": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "requirements": {
+          "status": "pass",
+          "checks": {
+            "columns": {
+              "expected": 8,
+              "observed": 8,
+              "passed": true
+            },
+            "fins": {
+              "expected": 43,
+              "observed": 43,
+              "passed": true
+            },
+            "axes_m": {
+              "expected": [
+                0,
+                7,
+                14,
+                21
+              ],
+              "observed": [
+                0.0,
+                7.0,
+                14.0,
+                21.0
+              ],
+              "passed": true
+            },
+            "rows_m": {
+              "expected": [
+                -3.63,
+                3.63
+              ],
+              "observed": [
+                -3.63,
+                3.63
+              ],
+              "passed": true
+            },
+            "height_m": {
+              "expected": 3.6,
+              "observed": 3.6,
+              "passed": true
+            }
+          }
+        },
+        "visual": {
+          "status": "pass",
+          "fingerprint": "74f8a6e6ffb18dbda3569047a936d6a66488a22bf153e5cf88843607fb71ee86",
+          "rubric": "格栅连续，两侧挑檐与采光带可区分。",
+          "review": {
+            "fingerprint": "74f8a6e6ffb18dbda3569047a936d6a66488a22bf153e5cf88843607fb71ee86",
+            "verdict": "accept",
+            "reviewer": "Codex · 人工智能抽样目检",
+            "date": "2026-12-16",
+            "note": "斜视图中两侧檐板与中央格栅可区分，前排柱脚清晰，后排局部被屋檐遮挡。"
+          },
+          "previews": [
+            {
+              "file": "pavilion.png",
+              "size": [
+                1200,
+                800
+              ],
+              "contrast": 14.97,
+              "digest": "7812c319497addb1aa4a89314545821c96242b14096bfbed811dc9c84fc51e1f"
+            }
+          ],
+          "issues": []
+        }
+      }
+    },
+    "trajectory": {
+      "passed": true,
+      "automatic_pass": true,
+      "layers": {
+        "format": {
+          "status": "pass",
+          "checks": {
+            "pdf": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "svg_labels": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "geometry": {
+          "status": "pass",
+          "checks": {
+            "rows": {
+              "expected": [
+                144,
+                144
+              ],
+              "observed": [
+                144,
+                144
+              ],
+              "passed": true
+            },
+            "columns": {
+              "expected": 19,
+              "observed": 19,
+              "passed": true
+            },
+            "timing": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "requirements": {
+          "status": "pass",
+          "checks": {
+            "matches_blends": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "matching_motion": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "min_height": {
+              "expected": 1.05,
+              "observed": 1.05,
+              "passed": true
+            }
+          }
+        },
+        "visual": {
+          "status": "pass",
+          "fingerprint": "c04f2e85501a28ce38be7cd84e82490cade2403cd3732d7e6b3fd718d2930799",
+          "rubric": "坐标、单位、标记和出处清晰，无文字重叠。",
+          "review": {
+            "fingerprint": "c04f2e85501a28ce38be7cd84e82490cade2403cd3732d7e6b3fd718d2930799",
+            "verdict": "accept",
+            "reviewer": "Codex · 人工智能抽样目检",
+            "date": "2026-12-16",
+            "note": "两张曲线图的纵轴分别标明场景高度和毫米焦距，时间刻度、空心标记和数据来源均可辨认。"
+          },
+          "previews": [
+            {
+              "file": "trajectory.png",
+              "size": [
+                1600,
+                960
+              ],
+              "contrast": 33.61,
+              "digest": "9788e2d837e00bde1b3f99a156af82d0e106f664736c30903ed2b18272349d55"
+            }
+          ],
+          "issues": []
+        }
+      }
+    },
+    "showcase": {
+      "passed": true,
+      "automatic_pass": true,
+      "layers": {
+        "format": {
+          "status": "pass",
+          "checks": {
+            "package": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "pdf": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            }
+          }
+        },
+        "geometry": {
+          "status": "pass",
+          "checks": {
+            "charts_on": {
+              "expected": [
+                2
+              ],
+              "observed": [
+                2
+              ],
+              "passed": true
+            },
+            "workbooks": {
+              "expected": 1,
+              "observed": 1,
+              "passed": true
+            },
+            "images": {
+              "expected": [
+                1,
+                0,
+                1,
+                1
+              ],
+              "observed": [
+                1,
+                0,
+                1,
+                1
+              ],
+              "passed": true
+            }
+          }
+        },
+        "requirements": {
+          "status": "pass",
+          "checks": {
+            "pages": {
+              "expected": 4,
+              "observed": 4,
+              "passed": true
+            },
+            "editable_text": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "heights": {
+              "expected": [
+                3.8,
+                1.6,
+                1.05,
+                1.9,
+                3
+              ],
+              "observed": [
+                3.8,
+                1.6,
+                1.05,
+                1.9,
+                3.0
+              ],
+              "passed": true
+            },
+            "workbook_matches": {
+              "expected": true,
+              "observed": true,
+              "passed": true
+            },
+            "title": {
+              "expected": "暮潮",
+              "observed": "暮潮",
+              "passed": true
+            }
+          }
+        },
+        "visual": {
+          "status": "pass",
+          "fingerprint": "dfa429908d4dbd2c6cea7ba2222dab18af88dd269165a128000502ff2b27b4b3",
+          "rubric": "四页的标题、图表和图像没有明显裁切或遮挡。",
+          "review": {
+            "fingerprint": "dfa429908d4dbd2c6cea7ba2222dab18af88dd269165a128000502ff2b27b4b3",
+            "verdict": "accept",
+            "reviewer": "Codex · 人工智能抽样目检",
+            "date": "2026-12-16",
+            "note": "查看 LibreOffice 导出的四页缩略图，标题、主体图和第 2 页的五个数据标签可见。未在 PowerPoint 内确认字体。"
+          },
+          "previews": [
+            {
+              "file": "page-1.png",
+              "size": [
+                960,
+                540
+              ],
+              "contrast": 47.14,
+              "digest": "fb1a7c0772888e41b2127dc6215eefdc4de2a9ba73cf4cfe8ac0bf670297890f"
+            },
+            {
+              "file": "page-2.png",
+              "size": [
+                960,
+                540
+              ],
+              "contrast": 35.16,
+              "digest": "e25c5a055c79aaf709caeb9f35d155b369665b55e1eb356659f23a6e81a91388"
+            },
+            {
+              "file": "page-3.png",
+              "size": [
+                960,
+                540
+              ],
+              "contrast": 36.79,
+              "digest": "a4dd937ad820d2caf07dd2bbfafe1c6c2499e07eedde4f4b4e13c4c3eb0d4ae8"
+            },
+            {
+              "file": "page-4.png",
+              "size": [
+                960,
+                540
+              ],
+              "contrast": 53.08,
+              "digest": "d0a9929888826d98531f2cd3abf1d320c642a637fda7a60302f845a658ff5284"
+            }
+          ],
+          "issues": []
+        }
+      }
+    }
+  }
+}

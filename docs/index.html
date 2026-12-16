@@ -92,6 +92,10 @@ python3 -B -m c2a verify lantern48 --out work/variant</pre></details>
 <p><a href="../c2a/__main__.py">入口</a>按 depends 排序，先完成图像和数据，再组装演示文稿。单独构建 showcase 需要同一输出根目录中已有四个依赖。pavilion 读取 arcade 的配置，独立生成 IFC。<a href="../c2a/worker.py">执行进程</a>调用对应模块的 build 和 verify，先写临时目录，回读通过后才发布该案例。</p>
 <p>新领域需要注册解释器、实现两个函数、添加一组任务和一个应失败的反例。现有适配器针对这些案例设计。独立进程可隔离库版本，不能代替对执行代码的安全审阅。</p></details></section>
 <section id="judge"><div class="meta">04　/　EVALUATION</div><h2>验收能证明什么？</h2>
+<aside id="independent"><b><a href="acceptance.html">四层独立验收 · 逐项看目标值和实测值 →</a></b>
+<p>从原生文件独立取数，再核对格式、几何或结构、需求和视觉证据。此版 6 个案例通过，含 59 个可测字段和 6 份 Codex 目检记录。新增 9 项测试，与原有 7 项合计 16 项。</p>
+<p>真实反例中，CAD 的几何跨度为 7,260 mm，旧图却标了 726,000。现在同时核对图形和标注文字。<a href="acceptance.html#cad">查看修复对照</a>　<a href="acceptance.json">验收 JSON</a></p>
+<code>python3 -B -m c2a judge all</code></aside>
 <p>本机从空输出目录重建六例，并分别回读原件与重建件。两份验收结果里的指标完全相同。IFC 的全局标识、文档元数据等可能变化，跨次生成不要求字节级相同。</p>
 <div class="table"><table><thead><tr><th>证据</th><th>自动检查</th><th>尚需判断</th></tr></thead><tbody>
 <tr><td><a href="assessment.json">6 / 6 个示例通过</a></td><td>文件清单与参数、原生格式、案例特定约束。每个案例只有一次交付记录。</td><td>不能据此推断通用 Agent 成功率、审美排名或节省的 token。</td></tr>
