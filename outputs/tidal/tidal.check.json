@@ -1,0 +1,20 @@
+[
+  {
+    "codec_name": "h264",
+    "duration": "6.000000",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "24/1",
+    "nb_read_frames": "144",
+    "sample_rate": null
+  },
+  {
+    "codec_name": "aac",
+    "duration": "6.000000",
+    "width": null,
+    "height": null,
+    "r_frame_rate": "0/0",
+    "nb_read_frames": "282",
+    "sample_rate": "48000"
+  }
+]

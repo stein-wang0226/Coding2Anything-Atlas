@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex + Blender 制作 SOP · flight 实例</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:58px}body{margin:0;background:#f7f6f0;color:#142f34;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main,nav,header{width:min(1120px,92%);margin:auto}nav{display:flex;align-items:center;gap:20px;overflow:auto;white-space:nowrap;background:#f7f6f0;position:sticky;top:0;z-index:3;border-bottom:1px solid #ccd7d1;padding:14px 0;font-size:14px}nav b{margin-right:auto;letter-spacing:2px}a{color:#09685e;text-underline-offset:4px}nav a{text-decoration:none}header,section{padding:44px 0;border-bottom:1px solid #c2ccc8}h1,h2,h3,p,figure{margin:0 0 15px}h1,h2{line-height:1.25;letter-spacing:-.035em}h1{font-size:clamp(32px,5vw,60px)}h2{font-size:clamp(24px,3vw,34px)}h3{margin-top:18px}small{display:block;color:#996022;letter-spacing:2px;font:600 13px/2 monospace;margin-bottom:9px}header p{max-width:895px;font-size:18px}.flow,.split,.pair{display:grid;gap:14px}.flow{grid-template-columns:repeat(4,1fr);margin:22px 0}.flow a,article{background:#e7eeea;padding:18px;border-radius:10px;text-decoration:none;color:inherit;min-width:0}.flow b{display:block;font-size:19px}.flow a:hover,button:hover{background:#cbe8dc}.flow a:first-child{color:#fff;background:#155a54}.split{grid-template-columns:1.7fr 1fr}.pair{grid-template-columns:1fr 1fr}.split>*,.pair>*{min-width:0}code,pre,output{font:14px/1.65 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}code{color:#135d62}pre{white-space:pre-wrap;background:#102f34;color:#e7f9f2;border-radius:10px;padding:18px;margin:8px 0 18px}table{width:100%;border-collapse:collapse;margin:12px 0 22px}th,td{padding:12px 10px;border-bottom:1px solid #cdd5d1;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{font-size:14px;color:#42645e;background:#e7eeea}td:first-child{font-weight:600;width:23%}img,video{width:100%;display:block;border-radius:9px;aspect-ratio:16/9;background:#142f34}figcaption,footer{font-size:14px;color:#536b6b;padding:8px 0}details{padding:12px 0}summary{cursor:pointer;font-weight:600;color:#09685e}input{width:100%;accent-color:#146d60}button{font:inherit;font-size:13px;margin:3px 2px;padding:6px 10px;border:1px solid #9cb9ac;border-radius:6px;color:#115952;background:white;cursor:pointer}output{display:block;white-space:pre-wrap}svg{width:100%;display:block}footer{padding:22px 0 64px}.note{border-left:4px solid #be7c27;padding:12px 18px;background:#fff0d5} @media(max-width:800px){.flow{grid-template-columns:1fr 1fr}.pair,.split{grid-template-columns:1fr}td,th{font-size:14px;padding:9px 4px}header,section{padding:28px 0}nav{gap:14px}.flow a{padding:12px}pre{font-size:12px}}
+#arch{display:block;width:100%;background:#102f34;border-radius:10px;cursor:grab;touch-action:pan-y}
+#parts button[aria-pressed=true]{background:#155a54;color:white}
+#controls label{display:block;font-size:14px;margin-top:8px}
+#controls output{float:right;color:#115952}
+</style></head><body>
+<nav><b>ASTRA / SOP</b><a href="#model">3D 建模</a><a href="#map">目录</a><a href="#steps">制作步骤</a><a href="#trace">跟踪一帧</a><a href="#run">复现</a><a href="#recipe">Recipe</a><a href="#other">CAD 与 PPT</a><a href="#new">新版</a></nav>
+<header><small>工程实录　 /　 FLIGHT　 /　 2026.12.16</small>
+<h1>Codex 怎样用 Blender 做出 144 帧动画？</h1>
+<p>以《暮潮》为例。你给出一句创意，Codex 把它写成场景代码和镜头参数。Blender 在本机按关键帧计算每个时刻的三维状态，Cycles 把状态渲染为图片，FFmpeg 再把图片与声音合成 6 秒视频。</p>
+<div class="flow"><a href="#agent"><b>01　Codex</b>理解需求 · 生成源码<br>flight.json + flight.py</a><a href="#scene"><b>02　Python / bpy</b>构建场景 · 写入关键帧<br>flight.blend</a><a href="#trace"><b>03　Cycles / Pillow</b>求值 · 渲染 · 后期<br>144 张 PNG</a><a href="#encode"><b>04　FFmpeg</b>编码 · 解码验收<br>MP4 + JSON</a></div>
+<p><strong>执行入口是项目 Python。</strong>它在同一进程里 <code>import bpy</code> 调用 Blender 5.3.1。FFmpeg 和 ffprobe 作为外部命令执行。本项目没有启动 Blender 桌面版、<code>blender -b</code> 或 MCP，也没有逐帧调用大模型。</p>
+<a href="#geometry">看三维模型怎样变成位图 ↓</a>　<a href="#trace">拖动时间轴追踪一帧</a>　<a href="../outputs/flight/flight.mp4">打开原片</a>　<a href="gallery.html">早期样片与画质实验</a></header>
+<section id="geometry"><small>00　/　3D → PIXELS</small><h2>一个三维场景，五个相机关键帧，144 次成像</h2>
+<p>《暮潮》由代码搭建三维模型，再用虚拟摄影机逐帧拍摄。6 秒 × 24 帧/秒 = 144 张位图。它们是渲染的输出。原片没有把 144 张 AI 生成图作为输入，也没有用五张静态图做补帧。Blender 插值的是相机的位置、朝向和焦距。</p>
+<p>下面三图对应同一视角，时间约 0.417 秒。点按钮切换，可观察相同的立柱边缘、拱券和海面。</p>
+<div class="split"><figure><img id="stageImage" src="assets/flight-wire.png" alt="第 11 帧三维线框"><figcaption id="stageCaption">线框诊断图。临时换用线框材质，显示曲面被三角化后的边线。</figcaption></figure>
+<article><b>第 11 帧　/　00010.png</b><p><button type="button" data-stage="wire">1　三维线框</button><button type="button" data-stage="raw">2　原始渲染</button><button type="button" data-stage="post">3　后期位图</button></p>
+<p>从原版 .blend 读到主网格有 52,998 个顶点、11,729 个面。另有海面平面，4 个顶点、1 个面。材质里有 0 个图像纹理节点。</p>
+<p>远山、建筑、海面都用几何和材质表达。天空与太阳采用远处的着色面片。水纹由法线扰动形成，原版没有做流体模拟。</p></article></div>
+<p>线框和原始图由 <a href="../pipeline/inspect_geometry.py">检查脚本</a> 重开原工程渲染，未写回工程。第三张直接取自原片工作帧 <code>work/flight/00010.png</code>。线框仅用于解释结构，不是成片必经步骤。重拍一个新角度时，改变摄影机后可让同一模型产生新的遮挡和反射。</p></section>
+<main>
+<section id="map"><small>01　/　PROJECT BOUNDARY</small><h2>只拿走 outputs/flight/，能做什么？</h2>
+<p>可以播放成片、打开三维工程、查看配置和验收记录。<strong>要从代码重建整片，还要带上共享的 pipeline/ 和运行依赖。</strong>中间 PNG 和 WAV 可再生成。这里的 8 个交付文件与模型聊天历史、临时缓存分开保存。</p>
+<div class="pair"><pre>astra-blender/
+├── .agents/skills/blender-story/SKILL.md
+├── pipeline/        共享代码与依赖清单
+├── outputs/         每部片一个文件夹
+│   ├── flight/      本例，8 个文件
+│   ├── tidal/       同镜头细化版
+│   ├── attention/   教学动画
+│   └── kinetic/     竖屏动画
+├── work/            本地运行环境与缓存
+│   ├── env/         Python + bpy
+│   └── flight/      图片序列与音轨
+└── docs/            SOP 与画质实验</pre>
+<article><b>不同目标需要保留的文件</b><p>交付观看 → <a href="../outputs/flight/flight.mp4">MP4</a></p><p>手动编辑 → <a href="../outputs/flight/flight.blend">.blend</a>，包含相机、网格、材质、关键帧。程序后期、声音和最终编码在文件外完成。</p><p>自动复渲 → <a href="../outputs/flight/">flight/</a> + <a href="../pipeline/">pipeline/</a> + 环境。让 Codex 再创作时加上 <a href="../.agents/skills/blender-story/SKILL.md">Skill</a>。</p><p>只换配乐 → 保留 <code>work/flight/</code> 已合成帧，替换音轨后直接编码，省去三维渲染。</p></article></div>
+<table><tr><th>目录中的实际文件</th><th>谁生成</th><th>打开后看到什么</th></tr>
+<tr><td><a href="../outputs/flight/flight.json">flight.json</a></td><td>Codex</td><td>创意、帧率、分辨率、随机种子、预览时间、五行相机路径。</td></tr>
+<tr><td><a href="../outputs/flight/flight.py">flight.py</a></td><td>Codex</td><td>场景入口，导入放在 pipeline/coast.py 的 build 和 overlay。</td></tr>
+<tr><td><a href="../outputs/flight/flight.preview.jpg">flight.preview.jpg</a></td><td>预览命令</td><td>正式渲染前的六帧拼图。可能包含修改前的构图。</td></tr>
+<tr><td><a href="../outputs/flight/flight.blend">flight.blend</a></td><td>bpy</td><td>能在 Blender 时间轴拖动的三维场景，含相机动画。</td></tr>
+<tr><td><a href="../outputs/flight/flight.mp4">flight.mp4</a></td><td>FFmpeg</td><td>H.264 视频 + AAC 音频，1280 × 720，24 fps。</td></tr>
+<tr><td><a href="../outputs/flight/flight.jpg">flight.jpg</a></td><td>FFmpeg</td><td>从编码后成片抽取的 12 张图，按 3 列 × 4 行排列。</td></tr>
+<tr><td><a href="../outputs/flight/flight.check.json">flight.check.json</a></td><td>verify.py</td><td>音视频流、分辨率、帧率、解码帧数、时长。</td></tr>
+<tr><td><a href="../outputs/flight/flight.audit.json">flight.audit.json</a></td><td>audit.py</td><td>黑帧、重复、突变提示，相机路径长度与耗时。</td></tr></table></section>
+<section id="steps"><small>02　/　STANDARD OPERATING PROCEDURE</small><h2>从 Agent 到代码，每一步交给谁？</h2>
+<h3 id="agent">第一步　Codex 把需求翻译成参数和程序</h3>
+<article>场景简报取自 <a href="../outputs/flight/flight.json">flight.json</a> 的 brief 字段。<br><b>日落时沿海面穿越古老的拱廊，让远处灯塔从石柱后显现。靛蓝色石材，琥珀色夕阳，缓慢收尾。</b></article>
+<p>Skill 是给 Codex 看的工作说明。它指导选模板、控制成本和检查分镜。Agent 决定如何把“穿越”翻译成镜头轨迹，把“拱廊”翻译成几何生成函数。运行 Python 时只消费写好的代码与参数。单独改 brief 并重跑脚本，画面不会自行变化。</p>
+<div class="pair"><div><b>数据 · flight.json 节选</b><pre>"scene": "flight",
+"seconds": 6, "fps": 24,
+"width": 1280, "height": 720,
+"seed": 42, "samples": 5,
+"bounces": 2</pre></div><div><b>程序 · flight.py 的核心一行</b><pre>from coast import build, overlay</pre><p>目录整理后，原版与细化版共用 <a href="../pipeline/coast.py">coast.py</a>。只看这个短入口会漏掉真正的建模与材质代码。</p></div></div>
+<h3 id="scene">第二步　Python 通过 bpy 建立一个能被拍摄的世界</h3>
+<p><a href="../pipeline/film.py">film.py</a> 读取 JSON，根据 scene 找到同目录的 flight.py，清空本次进程里的默认场景并设置 Cycles。调用 <code>build(c)</code> 后，场景里才有几何体、光学材质和相机。</p>
+<pre>film.main(path, preview)
+  ├─ setup(c, module) → module.build(c)
+  │   ├─ motion.perspective(c)  创建透视相机与关键帧
+  │   ├─ horizon / island / coast / gulls
+  │   ├─ gate(y) × 4            建四座拱门
+  │   ├─ scenery()              顶点 + 面 → 合并网格
+  │   └─ sea()                  水面 + 噪声扰动法线 + 反射
+  ├─ inspect_motion(scene)      遍历轨迹，检查是否真的移动
+  ├─ save_as_mainfile(...)      正式模式保存 flight.blend
+  ├─ render(...) × 144          每帧做一次场景求值与渲染
+  └─ assemble(...)              配乐、编码、验收和抽帧</pre>
+<h3 id="model">3D 建模实验　从一块石头到四道拱门</h3>
+<p>《暮潮》的拱门由 Python 按尺寸算出来。先在纸面上画一段圆环，把它沿纵深拉成一块石头，再沿半圆排满一圈。加上两根柱子，就得到一道门。试着从整座拱廊退回到第一块石头，看看哪些尺寸决定了它的形状。</p>
+<div id="parts"><button>① 截面</button><button>② 拱石</button><button>③ 拱券</button><button>④ 拱门</button><button>⑤ 拱廊</button></div>
+<div class="split">
+<figure><canvas id="arch" width="1200" height="900" aria-label="拱门几何示意，使用下方或右侧控件切换视角"></canvas>
+<figcaption>左右拖动画面可旋转。橙色标出中间一块主拱石。各步骤自动调整取景。此图用原片公式在浏览器绘制，省略柱饰与灯具，颜色用于区分结构。</figcaption></figure>
+<article id="controls">
+<b id="partName"></b><p id="partInfo" aria-live="polite"></p>
+<label>主拱分段数 <output id="countText"></output><input id="count" type="range" min="5" max="65" step="2" value="35"></label>
+<label>主拱总厚度 <output id="depthText"></output><input id="depth" type="range" min="0.1" max="3" step="0.02" value="1.54"></label>
+<label>水平旋转 <output id="angleText"></output><input id="angle" type="range" min="-180" max="180" value="-26"></label>
+<label>缩放 <output id="zoomText"></output><input id="zoom" type="range" min="50" max="200" step="5" value="100"></label>
+<button id="edges" aria-pressed="false">显示线框</button><button id="restore">恢复原始参数</button>
+</article></div>
+<h3>一块石头如何变成网格？</h3>
+<p><b>① 算出四个角。</b> 面向拱门，X 是左右，Z 是高度，Y 是纵深。圆心在 X = 0、Z = 3.2。沿半径走到角度 θ，水平和竖直分量分别是余弦和正弦乘以半径。取相邻两个角度，再各取内外两个半径，就得到截面的四个顶点。</p>
+<pre>θ₀ = i × π / 35        θ₁ = (i + 1) × π / 35
+X = u × cos(θ)         Z = 3.2 + u × sin(θ)
+内半径 u = 3.18         外半径 u = 3.18 + 0.76 = 3.94</pre>
+<p><b>② 封成六个面。</b> 以第一道门为例，将截面分别放在 Y = −5 − 0.77 和 Y = −5 + 0.77。前后各一个面，四条对应的边各围出一个侧面。切到「拱石」，把厚度从 1.54 拉到 0.10，再旋转观察。</p>
+<p><b>③ 写入 Blender。</b> <a href="../pipeline/coast.py">coast.py</a> 的 <code>face()</code> 把坐标追加到 V，把按轮廓排列的顶点编号写入 F。相邻编号连成边，末点再连回起点。这里每个面独立存点，所以一块石头有 <b>8 个不同位置、24 条顶点记录、6 个四边形</b>。这样各面能分别着色。</p>
+<details><summary>对照 Python 源码，追踪第一块石头的数据</summary>
+<pre>front = [(x,y-d,z) for x,z in pts]
+back = [(x,y+d,z) for x,z in pts]
+face(front,color,random.uniform(.72,1.16))
+face(back,color)
+for j in range(4):
+    face([front[j-1],front[j],back[j],back[j-1]],color,.5 if j==1 else .92)</pre>
+<p>假设从空列表开始，前面使用编号 0 到 3，背面使用 4 到 7，第一个侧面重新写入四个位置，使用 8 到 11。最后 <code>scenery()</code> 调用 <code>mesh.from_pydata(V,[],F)</code>，由面推导出边，再将颜色数组 C 写入顶点属性 Pigment。</p></details>
+<h3>同一套几何操作，还能搭出什么？</h3>
+<table><thead><tr><th>画面与函数</th><th>原片里的做法</th></tr></thead><tbody>
+<tr><td>拱廊<br><code>gate → arc</code></td><td>主拱与内外两道饰边各 35 块。左右柱心在 X = ±3.63，柱身为十二棱柱。<code>build()</code> 在 Y = −5、2、9、16 各建一道门，三圈共计 4 × 3 × 35 = 420 块。</td></tr>
+<tr><td>灯塔<br><code>island → tower</code></td><td>先画正多边形底面，再复制到上方并缩小。塔身高 5.8，顶部半径为底部的 59%。继续叠放红色腰带、灯室和尖顶。</td></tr>
+<tr><td>远山<br><code>horizon</code></td><td>沿三排不同距离的位置密铺上窄下宽的七棱柱。正弦函数控制山脊起伏，随机数使邻近山峰错开。</td></tr>
+<tr><td>石材与水面<br><code>scenery / sea</code></td><td>原版石块用顶点颜色驱动自发光材质，明暗直接写在各面上。海面只有一个四边形，噪声经 Bump 节点改变反射方向，所以线框平整，渲染时却有波纹。</td></tr>
+</tbody></table>
+<p>静态景物最终合并为一个网格。打开原版工程只会看到相机、海岸合并网格和海面三个对象。网页滑块只改变示意图。要改原片的主拱厚度，请修改 <code>gate()</code> 中 <code>arc(y,3.18,.76,.77,slate)</code> 的第四个参数，它是总厚度的一半。</p>
+<h3>第三步　用五个关键帧定义 144 帧运动</h3>
+<p>动画的基本操作是在某个时刻记住某个属性。<a href="../pipeline/motion.py">motion.py</a> 为相机位置、四元数朝向和镜头焦距写入关键帧。Blender 用动画曲线在关键帧之间插值。场景大部分几何体静止，透视相机不断改变观察位置，近柱和远山便产生不同幅度的位移。</p>
+<pre># Excerpt from motion.py
+frame = 1 + round(t * (s.frame_end - 1))
+cam.location = (x, y, z)
+aim = Vector((tx, y + 14, tz)) - cam.location
+cam.keyframe_insert('location', frame=frame)</pre>
+<p>例如第三行 <code>[0.57, 0.35, 10, 1.05, 0.4, 2.2, -3, 22]</code> 对应第 83 帧。相机在 (0.35, 10, 1.05)，看向 (0.4, 24, 2.2)，滚转 −3°，焦距 22 mm。方向向量决定朝向，随后叠加滚转。</p></section>
+<section id="trace"><small>03　/　FRAME INSPECTOR</small><h2>第四步　跟踪一帧如何变成图片</h2>
+<p>拖动滑块，或点击五个实心关键帧按钮。读数从原始 <code>flight.blend</code> 逐帧求值得到，视频来自最终 MP4。折线显示相机高度，横轴为帧号。播放器若不支持内嵌播放，参数和曲线仍可离线查看。</p>
+<div class="split"><figure><video id="movie" src="../outputs/flight/flight.mp4" controls muted playsinline preload="metadata"></video><input aria-label="帧号" id="slider" type="range" min="1" max="144" value="1"><div id="keys"></div></figure>
+<article><b>相机高度 Z / 场景单位</b>
+<svg viewBox="0 0 340 118" aria-label="逐帧高度曲线"><path d="M8 107H332" stroke="#b3c5bf"/><polyline id="curve" stroke="#146d60" stroke-width="3" fill="none"/><g id="dots"></g><circle id="dot" r="6" fill="#df7124"/></svg><output id="values"></output></article></div>
+<pre># Simplified render loop
+for i in range(144):
+    scene.frame_set(i + 1)
+    bpy.ops.render.render(write_still=True)
+    image = overlay(raw_image, config, i / 143)
+    image.save(f"{i:05}.png")</pre>
+<p><code>frame_set</code> 更新动画属性和依赖关系。Cycles 从相机出发对像素采样，计算光线与表面的交点及材质响应。海面的法线决定反射方向。本例每像素采样 5 次。每帧先写一个会被覆盖的 <code>raw.png</code>，Pillow 读取后叠加辉光、暗角，另存为编号图片。</p>
+<p class="note">第 83 帧的时间是 82 ÷ 24 ≈ 3.417 秒，对应 <code>work/flight/00082.png</code>。Blender 从 1 开始计数，文件从 0 开始。最后一张图片从 143 ÷ 24 秒开始显示，持续 1/24 秒，合计 6 秒。</p>
+<h3 id="encode">第五步　图片序列和声音成为 MP4</h3>
+<p><a href="../pipeline/score.py">score.py</a> 用 NumPy 合成 48 kHz 立体声音轨 <code>score.wav</code>。下面是原片编码参数的等价命令，在项目根运行，单独输出到工作区。</p>
+<pre>ffmpeg -framerate 24 -i work/flight/%05d.png -i work/flight/score.wav \
+  -af apad -t 6 -c:v libx264 -crf 16 -pix_fmt yuv420p \
+  -movflags +faststart -c:a aac -b:a 192k work/flight/reencode.mp4</pre>
+<h3>第六步　验收成片并保留可编辑工程</h3>
+<p><a href="../pipeline/verify.py">verify.py</a> 用 ffprobe 数帧并检查音视频流，再用 FFmpeg 将整片解码。<a href="../pipeline/audit.py">audit.py</a> 检测黑帧、连续重复和亮度突变。原片 144 帧均可解码，相机行程 36.146 个场景单位，三个异常列表均为空。穿模、节奏、是否好看仍需查看 <a href="../outputs/flight/flight.jpg">抽帧表</a> 和实际视频。</p></section>
+<section id="run"><small>04　/　REPLAY</small><h2>在本机复现，先做一份安全副本</h2>
+<p>本机项目已有 Python 3.13、bpy 5.3.1、FFmpeg 和 ffprobe。下面是 macOS 命令，使用唯一目录名，保留已有工程。复制出来的 JSON 仍以 <code>scene = flight</code> 加载复制的 flight.py。输出前缀取自 JSON 文件名。</p>
+<pre>cd astra-blender
+name="flight_$(date +%Y%m%d_%H%M%S)"
+mkdir "outputs/$name"
+cp outputs/flight/flight.py "outputs/$name/"
+cfg="outputs/$name/$name.json"
+cp outputs/flight/flight.json "$cfg"
+work/env/bin/python pipeline/film.py "$cfg" --preview</pre>
+<p>预览只渲染 6 张 512 × 288 图片，每像素采样一次。检查预览拼图后，在同一终端运行以下命令。正式模式会覆盖同名 .blend、MP4 和工作帧。</p>
+<pre>work/env/bin/python pipeline/film.py "$cfg"
+work/env/bin/python pipeline/audit.py "$cfg"</pre>
+<details><summary>三种入口分别在什么情况下使用？</summary>
+<table><tr><th>路线</th><th>调用关系</th><th>适合任务</th></tr>
+<tr><td>当前 Python API</td><td>终端 → 项目 Python → import bpy → Cycles</td><td>按代码构建、批量渲染、和 Pillow / NumPy 共用环境。</td></tr>
+<tr><td>Blender CLI</td><td><code>blender -b scene.blend -o //frames/ -a</code></td><td>机器装有 Blender 可执行文件，直接后台渲染现有工程。还可以用 -P 执行适配内置 Python 的脚本。此路径未在本机验证。</td></tr>
+<tr><td>MCP 或交互插件</td><td>Agent → 工具服务 → 正在运行的编辑器</td><td>查询当前场景、交互调节和视口预览。本例未启用。</td></tr></table>
+<p>只渲染 .blend 不会自动执行本项目 overlay、score.py 和 MP4 编码。手动改 .blend 后重跑 film.py 会从源码重建，须另存手改文件。</p></details>
+<p>跨机器请带上 <a href="../pipeline/requirements.txt">依赖清单</a>，见 <a href="../README.md">安装说明</a>。只执行可信场景模块，JSON 的 scene 控制 Python 导入。</p></section>
+<section id="recipe"><small>05　/　WHAT IS REPRODUCIBLE?</small><h2>Recipe、Skill 和可执行代码分别提供什么？</h2>
+<p>Recipe 是一个案例的做法与建议提示词。Skill 规定 Agent 如何查资料、写代码和验收。源码、参数、资产和依赖才决定这次运行能否复现。下表区分原作者公开内容与整理者提出的方法。</p>
+<table><tr><th>案例</th><th>公开信息</th><th>能复现到哪一步</th></tr>
+<tr><td><a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/dimillian-361417.md">Afterlight</a></td><td>浏览器里的废弃泳池，创作起点是从头实现全局光照。作者未注明引擎、提示词、时间或成本。</td><td>可借鉴先验证光照再搭环境的顺序。<a href="https://afterlight-piscine-des-ormes.openai.chatgpt.site/">在线演示</a>可作视觉参考，无法据此认定使用了 Blender。</td></tr>
+<tr><td><a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/recipes/norio-871262.md">高圆寺站台</a></td><td>作者标注 Three.js，提到生成场景和视频，未披露原提示词及具体 Agent。Codex + FFmpeg 是整理者建议。</td><td>可借鉴结构层次、标识朝向、穿插检查和移动镜头。复刻同一模型需要更多源码与资产。</td></tr>
+<tr><td><a href="../outputs/tidal/tidal_recipe.md">本地暮潮 II</a></td><td>提供自拟提示、参数、场景模块、共享渲染器及验收记录。</td><td>可按命令复渲。采用 Cycles 的直接光、程序几何和水面反射，未重现上述网页的光照算法。跨设备像素可能有差异。</td></tr></table>
+<p>本地可选 <a href="../pipeline/references.py">references.py</a> 只查 Flowith 元数据。参考项目的 <a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/skills/gpt-6-3-astra-cases/SKILL.md">案例 Skill</a> 帮助找思路。本片的渲染路径不依赖 Flowith 云端、原作者账号或第三方生成式视频服务。</p></section>
+<section id="other"><small>06　/　BEYOND BLENDER</small><h2>同一套 Agent 工作方式怎样迁移到 CAD 和 PPT？</h2>
+<p>可以迁移的顺序是 <strong>写明目标 → 生成可编辑对象 → 导出预览 → 检查 → 修订 → 交付源文件</strong>。CLI 只是入口之一。有的工具在应用内执行脚本，有的库可直接读写文件。</p>
+<table><tr><th>工具</th><th>Agent 可以调用的接口</th><th>交付前要验证什么</th></tr>
+<tr><td>AutoCAD</td><td><a href="https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Customization/files/GUID-E6429154-36DF-4D84-8ABC-9FCA15B66158.htm">Autodesk 接口表</a>。Mac 完整版可用 AutoLISP，受管 .NET 路线限 Windows 完整版。命令行解释器不等同于系统无头渲染服务。</td><td>例如按尺寸表批量生成图层和标注。重开 DWG 检查单位、尺寸与几何，出 PDF 检查线宽、比例和重叠。</td></tr>
+<tr><td>PowerPoint</td><td><a href="https://python-pptx.readthedocs.io/en/latest/">python-pptx</a> 或 <a href="https://learn.microsoft.com/en-us/office/open-xml/presentation/how-to-insert-a-new-slide-into-a-presentation">Open XML SDK</a> 直接生成 .pptx。应用内可用 <a href="https://learn.microsoft.com/office/dev/add-ins/powerpoint/shapes">Office JavaScript API</a> 操作形状。</td><td>先确定母版、字号和间距，生成可编辑的形状与图表。在目标 PowerPoint 环境检查换行、字体替换、溢出和动画播放。</td></tr>
+<tr><td>Three.js</td><td><a href="https://threejs.org/docs/">浏览器 JavaScript 场景接口</a>，创建几何体、相机与渲染器。</td><td>检查多视角、遮挡、交互帧率；若需视频，按固定时间步渲染、编码。</td></tr></table>
+<h3>怎样判断交付物真的可编辑？</h3>
+<p><strong>CAD 示例。</strong> <a href="examples/arch.dxf">拱门立面 DXF</a> · <a href="examples/arch.py">生成代码</a>。按原片拱圈半径和柱位重画的二维示意，含圆弧、分缝线、柱体轮廓与尺寸标注。用 ezdxf 1.4.5 回读到 63 个模型空间实体，柱心距 7.26 个无量纲场景单位。这是脚本直写 DXF 的验证，不是建筑施工图，未在 AutoCAD 中验图。</p>
+<p><strong>演示文稿示例。</strong>随本次对话交付的《拱廊运镜的五个关键帧》使用文稿接口生成原生折线图，五个高度值依次为 3.8、1.6、1.05、1.9、3。图表与文字分开编辑，查看器可导出 PPTX。未调用本机 PowerPoint。普通播放或截图无法证明对象可编辑，需检查源文件。</p>
+<p>Flowith 案例库也收录了 <a href="https://x.com/yamachan_ai_log/status/2131921918324592919">PowerPoint 原生形状案例</a> 和 <a href="https://x.com/amypretzel/status/2131640382660427815">文字生成 CAD 太阳系仪案例</a>。这些是作者展示，未核验背后的执行代码，也不能据此认定后者用了 AutoCAD。接口解决批量执行，质量取决于设计规则和结果检查。</p></section>
+<section id="new"><small>07　/　SECOND IMPLEMENTATION</small><h2>同一条运镜，替换场景模块</h2>
+<div class="pair"><figure><video controls muted preload="metadata" playsinline src="../outputs/flight/flight.mp4"></video><figcaption>flight　·　150.69 秒　·　<a href="../outputs/flight/flight.audit.json">验收</a></figcaption></figure><figure><video controls muted preload="metadata" playsinline src="../outputs/tidal/tidal.mp4"></video><figcaption>tidal　·　377.51 秒　·　<a href="../outputs/tidal/tidal.audit.json">验收</a></figcaption></figure></div>
+<p>新版使用 <a href="../outputs/tidal/tidal.json">tidal.json</a> 和 <a href="../outputs/tidal/tidal.py">tidal.py</a>，共用原镜头、帧率和渲染器。新增拱券嵌饰、吊灯、栏杆、码头、帆船、太阳直射光以及带关键帧的水纹坐标。两片都为 144 帧，五次采样，耗时为本机单次测量，包含编码和初验。新版约为原片的 2.5 倍，不能单独归因于某个特效。</p>
+<p>新版是风格化短片，船与鸟为静态几何，水波由材质扰动产生，未计算流体。<a href="../outputs/tidal/tidal.blend">打开新工程</a>　·　<a href="../outputs/tidal/tidal.jpg">12 帧抽样</a>　·　<a href="gallery.html">查看其余案例</a></p></section>
+<footer>项目根目录 astra-blender　·　<a href="../README.md">README</a>　·　<a href="#map">文件地图</a></footer></main>
+<script>
+(()=>{
+const el=id=>document.getElementById(id)
+const canvas=el('arch'), ctx=canvas.getContext('2d')
+const buttons=[...document.querySelectorAll('#parts button')]
+const {sin,cos,PI}=Math
+let step=3, wire=false, faces=[], drag
+const value=id=>Number(el(id).value)
+function solid(a,b,color){
+ faces.push([a,color],[b,color])
+ a.forEach((p,i)=>{
+  const j=(i+1)%a.length
+  faces.push([[p,a[j],b[j],b[i]],color])
+ })
+}
+function ring(y,r,w,d,n,trim=false){
+ for(let i=0;i<n;i++){
+  const middle=i===(n-1)/2
+  if(step<2&&!middle)continue
+  const a=i*PI/n,b=(i+1)*PI/n
+  const profile=[[r,a],[r,b],[r+w,b],[r+w,a]]
+  const plane=t=>profile.map(([u,v])=>[u*cos(v),t,3.2+u*sin(v)])
+  const color=trim?'#e9c787':middle?'#ff9954':'#a1d7cb'
+  if(step===0)faces.push([plane(y),color])
+  else solid(plane(y-d),plane(y+d),color)
+ }
+}
+function pillar(x,y){
+ const cap=z=>Array.from({length:12},(_,i)=>[x+.72*cos(i*PI/6),y+.72*sin(i*PI/6),z])
+ solid(cap(-.5),cap(3.3),'#83b4b5')
+ for(const [z,r,h] of [[0,1,.48],[.48,.89,.12],[2.87,.8,.09],[3,.96,.24]]){
+  const square=t=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>[x+r*a,y+r*b,t])
+  solid(square(z),square(z+h),h<.2?'#e9c787':'#a1d7cb')
+ }
+}
+function buildModel(){
+ faces=[]
+ for(const y of step===4?[-5,2,9,16]:[0]){
+  ring(y,3.18,.76,value('depth')/2,value('count'))
+  if(step<3)continue
+  ring(y,3.08,.12,.82,35,true)
+  ring(y,3.98,.13,.86,35,true)
+  pillar(-3.63,y)
+  pillar(3.63,y)
+ }
+}
+function project([x,y,z]){
+ const a=value('angle')*PI/180,b=[0,.45,.26,.22,.48][step]
+ const t=x*sin(a)+y*cos(a)
+ return [x*cos(a)-y*sin(a),-z*cos(b)-t*sin(b),t*cos(b)-z*sin(b)]
+}
+function bounds(points,i){
+ const values=points.map(p=>p[i])
+ const lo=Math.min(...values),hi=Math.max(...values)
+ return [(lo+hi)/2,hi-lo]
+}
+function drawFace([points,color],screen){
+ ctx.beginPath()
+ points.forEach(p=>ctx.lineTo(...screen(p)))
+ ctx.closePath()
+ ctx.fillStyle=color
+ if(!wire)ctx.fill()
+ ctx.strokeStyle=wire?color:'#102f34'
+ ctx.lineWidth=wire?1.3:2
+ ctx.stroke()
+ if(step!==0)return
+ points.forEach((p,i)=>{
+  const [x,y]=screen(p)
+  ctx.fillStyle='#fff4d4'
+  ctx.beginPath()
+  ctx.arc(x,y,9,0,2*PI)
+  ctx.fill()
+  ctx.font='bold 30px monospace'
+  ctx.fillText('ABCD'[i],x+14,y+(i<2?38:-15))
+ })
+}
+function render(){
+ buildModel()
+ const projected=faces.map(([points,color])=>[points.map(project),color])
+ const all=projected.flatMap(f=>f[0])
+ const [cx,w]=bounds(all,0),[cy,h]=bounds(all,1)
+ const scale=Math.min(1060/w,740/h)*value('zoom')/100
+ const screen=([x,y])=>[600+(x-cx)*scale,450+(y-cy)*scale]
+ const depth=([pts])=>pts.reduce((s,p)=>s+p[2],0)/pts.length
+ ctx.clearRect(0,0,1200,900)
+ projected.sort((a,b)=>depth(b)-depth(a)).forEach(f=>drawFace(f,screen))
+ describe()
+}
+function describe(){
+ const n=value('count')
+ const notes=[
+  'A、B 在内圈，C、D 在外圈。减少分段数，观察单块截面变宽。',
+  '将截面沿 Y 轴拉出厚度。打开线框，寻找前后两组角点。',
+  '每块占 '+(180/n).toFixed(2)+'°，合计 '+n*6+' 个四边形。分段越少，折角越明显。',
+  '主拱两侧加上饰边，下方由两根柱子支撑。两条饰边各保持 35 段。',
+  '沿 Y 轴每隔 7 个单位建一道门。试把旋转调到 90°，从侧面看间距。']
+ el('partName').textContent=buttons[step].textContent
+ el('partInfo').textContent=notes[step]
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===step))
+ for(const id of ['depth','angle'])el(id).disabled=step===0
+ el('countText').value=n
+ el('depthText').value=value('depth').toFixed(2)
+ el('angleText').value=value('angle')+'°'
+ el('zoomText').value=value('zoom')+'%'
+ el('edges').textContent=wire?'显示实体':'显示线框'
+ el('edges').setAttribute('aria-pressed',wire)
+}
+function select(i){
+ step=i
+ el('angle').value=[0,-35,-22,-26,-40][i]
+ el('zoom').value=100
+ render()
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i))
+el('controls').oninput=render
+el('edges').onclick=()=>{wire=!wire;render()}
+el('restore').onclick=()=>{
+ el('count').value=35
+ el('depth').value=1.54
+ wire=false
+ select(step)
+}
+canvas.onpointerdown=e=>{
+ if(!step)return
+ canvas.setPointerCapture(e.pointerId)
+ drag=[e.clientX,value('angle')]
+}
+canvas.onpointermove=e=>{
+ if(!drag||!canvas.hasPointerCapture(e.pointerId))return
+ el('angle').value=drag[1]+(e.clientX-drag[0])*180/canvas.clientWidth
+ render()
+}
+canvas.onlostpointercapture=()=>{drag=null}
+render()
+})()
+</script>
+<script>
+const rows=[[1.7,-11,3.8,27],[1.695,-10.991,3.797,26.997],[1.682,-10.965,3.788,26.987],[1.661,-10.921,3.773,26.971],[1.631,-10.861,3.753,26.949],[1.595,-10.785,3.727,26.922],[1.551,-10.693,3.696,26.888],[1.501,-10.586,3.661,26.85],[1.445,-10.465,3.621,26.806],[1.384,-10.33,3.578,26.758],[1.317,-10.182,3.53,26.705],[1.246,-10.02,3.479,26.647],[1.171,-9.846,3.424,26.585],[1.092,-9.66,3.366,26.519],[1.01,-9.463,3.305,26.449],[0.925,-9.255,3.242,26.376],[0.838,-9.036,3.176,26.299],[0.749,-8.807,3.109,26.219],[0.658,-8.569,3.039,26.136],[0.567,-8.323,2.969,26.051],[0.475,-8.068,2.896,25.962],[0.383,-7.805,2.823,25.872],[0.292,-7.534,2.749,25.779],[0.201,-7.257,2.675,25.685],[0.112,-6.974,2.601,25.589],[0.025,-6.685,2.526,25.491],[-0.06,-6.39,2.452,25.392],[-0.142,-6.091,2.379,25.292],[-0.221,-5.787,2.306,25.192],[-0.296,-5.48,2.235,25.09],[-0.367,-5.17,2.165,24.989],[-0.434,-4.857,2.096,24.887],[-0.495,-4.541,2.03,24.785],[-0.551,-4.224,1.966,24.684],[-0.601,-3.906,1.904,24.583],[-0.645,-3.587,1.845,24.483],[-0.681,-3.268,1.789,24.384],[-0.711,-2.949,1.736,24.285],[-0.732,-2.631,1.687,24.189],[-0.745,-2.315,1.641,24.093],[-0.75,-2,1.6,24],[-0.748,-1.688,1.562,23.909],[-0.743,-1.378,1.525,23.819],[-0.734,-1.07,1.49,23.732],[-0.722,-0.764,1.457,23.646],[-0.707,-0.461,1.426,23.563],[-0.689,-0.159,1.396,23.482],[-0.669,0.14,1.368,23.402],[-0.645,0.438,1.342,23.325],[-0.62,0.734,1.317,23.25],[-0.593,1.028,1.293,23.177],[-0.563,1.321,1.271,23.106],[-0.532,1.612,1.25,23.037],[-0.499,1.901,1.231,22.971],[-0.465,2.189,1.213,22.906],[-0.429,2.476,1.196,22.844],[-0.393,2.762,1.18,22.783],[-0.355,3.046,1.166,22.725],[-0.317,3.329,1.153,22.669],[-0.278,3.612,1.14,22.616],[-0.239,3.893,1.129,22.564],[-0.2,4.173,1.119,22.515],[-0.161,4.453,1.109,22.467],[-0.122,4.732,1.101,22.422],[-0.083,5.01,1.093,22.38],[-0.045,5.288,1.086,22.339],[-0.007,5.566,1.08,22.301],[0.029,5.842,1.075,22.265],[0.065,6.119,1.07,22.231],[0.099,6.395,1.066,22.199],[0.132,6.672,1.063,22.17],[0.163,6.948,1.06,22.143],[0.193,7.224,1.057,22.118],[0.22,7.5,1.055,22.096],[0.245,7.776,1.054,22.076],[0.269,8.052,1.053,22.058],[0.289,8.329,1.052,22.043],[0.307,8.606,1.051,22.03],[0.322,8.884,1.05,22.019],[0.334,9.162,1.05,22.011],[0.343,9.441,1.05,22.005],[0.348,9.72,1.05,22.001],[0.35,10,1.05,22],[0.349,10.281,1.051,22.004],[0.346,10.563,1.054,22.016],[0.341,10.845,1.059,22.036],[0.334,11.128,1.065,22.064],[0.325,11.411,1.074,22.099],[0.314,11.695,1.084,22.141],[0.301,11.979,1.096,22.191],[0.286,12.264,1.11,22.246],[0.27,12.549,1.125,22.309],[0.251,12.834,1.142,22.377],[0.23,13.119,1.161,22.452],[0.208,13.404,1.182,22.532],[0.184,13.689,1.204,22.618],[0.158,13.974,1.228,22.709],[0.13,14.259,1.253,22.806],[0.101,14.544,1.28,22.907],[0.069,14.828,1.308,23.013],[0.036,15.112,1.338,23.123],[0.002,15.395,1.37,23.237],[-0.035,15.678,1.402,23.356],[-0.073,15.96,1.437,23.478],[-0.113,16.241,1.472,23.603],[-0.154,16.522,1.509,23.732],[-0.198,16.801,1.548,23.864],[-0.242,17.08,1.587,23.999],[-0.289,17.358,1.628,24.136],[-0.337,17.635,1.671,24.275],[-0.386,17.91,1.714,24.417],[-0.437,18.185,1.759,24.561],[-0.49,18.458,1.805,24.706],[-0.544,18.73,1.852,24.852],[-0.6,19,1.9,25],[-0.657,19.269,1.949,25.149],[-0.716,19.535,2,25.298],[-0.775,19.799,2.051,25.447],[-0.835,20.06,2.102,25.596],[-0.896,20.318,2.154,25.744],[-0.957,20.571,2.206,25.892],[-1.018,20.819,2.258,26.037],[-1.079,21.062,2.31,26.181],[-1.14,21.3,2.361,26.322],[-1.199,21.531,2.412,26.461],[-1.258,21.755,2.461,26.596],[-1.316,21.971,2.51,26.727],[-1.373,22.18,2.558,26.855],[-1.428,22.38,2.604,26.978],[-1.481,22.572,2.649,27.096],[-1.532,22.753,2.692,27.209],[-1.581,22.925,2.733,27.316],[-1.627,23.086,2.772,27.417],[-1.67,23.235,2.808,27.511],[-1.711,23.373,2.842,27.598],[-1.748,23.499,2.873,27.678],[-1.782,23.612,2.901,27.75],[-1.812,23.712,2.926,27.814],[-1.838,23.798,2.948,27.869],[-1.859,23.869,2.966,27.915],[-1.877,23.926,2.981,27.952],[-1.89,23.967,2.991,27.978],[-1.897,23.992,2.998,27.994],[-1.9,24,3,28]]
+const get=id=>document.getElementById(id)
+const captions={wire:'线框诊断图。临时换用线框材质，显示曲面被三角化后的边线。',raw:'Cycles 原始渲染。相机可见面、材质和水面反射已经成为像素。',post:'Pillow 合成后的 00010.png。加入辉光和暗角，再由 FFmpeg 编入视频。'}
+document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{
+ const stage=b.dataset.stage
+ get('stageImage').src='assets/flight-'+stage+'.png'
+ get('stageCaption').textContent=get('stageImage').alt=captions[stage]
+})
+const v=get('movie'),slider=get('slider')
+const point=i=>[8+324*i/143,109-25*rows[i][2]]
+get('curve').setAttribute('points',rows.map((_,i)=>point(i).join(',')).join(' '))
+function show(i){
+ const [x,y,z,lens]=rows[i], [cx,cy]=point(i)
+ slider.value=i+1
+ get('dot').setAttribute('cx',cx)
+ get('dot').setAttribute('cy',cy)
+ get('values').textContent=['Blender  '+(i+1)+' / 144','时间     '+(i/24).toFixed(3)+' s','PNG      '+String(i).padStart(5,'0')+'.png','位置     '+[x,y,z].join(', '),'焦距     '+lens+' mm'].join('\n')
+}
+function seek(i){
+ v.pause()
+ show(i)
+ if(v.readyState>=1)v.currentTime=(i+.1)/24
+}
+for(const n of [1,41,83,115,144]){
+ const b=document.createElement('button')
+ b.textContent='第 '+n+' 帧'
+ b.onclick=()=>seek(n-1)
+ get('keys').append(b)
+ const [x,y]=point(n-1)
+ get('dots').innerHTML+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="#155a54"></circle>'
+}
+slider.oninput=()=>seek(Number(slider.value)-1)
+v.ontimeupdate=()=>show(Math.min(143,Math.floor(v.currentTime*24)))
+show(0)
+</script></body></html>

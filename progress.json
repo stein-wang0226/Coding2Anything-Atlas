@@ -1,0 +1,1 @@
+{"round":3,"limit":3,"status":"complete","goal":"tidal 6s 720p","verified":{"smoke":["attention","flight","kinetic","tidal"],"decoded":144,"renderSeconds":377.51,"skillValid":true,"traceFrames":[83,144]},"report":"docs/blender-pipeline.html","audit":"outputs/tidal/tidal.audit.json"}

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra Blender · 样片与画质实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a101c;color:#edf3ff;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}main,nav{width:min(1100px,92%);margin:auto}nav,.row{display:flex;gap:20px;align-items:center;flex-wrap:wrap}nav{padding:22px 0;border-bottom:1px solid #334055;font-size:14px}nav b{margin-right:auto;letter-spacing:2px}a,small,summary{color:#6ce0dc}a{text-decoration-thickness:1px;text-underline-offset:4px}h1,h2,h3,p{margin:0 0 16px}h1{font-size:clamp(34px,5vw,62px);line-height:1.25;letter-spacing:-.04em}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:20px}p,li,td,figcaption{color:#bdcada}strong{color:#fff}small{display:block;letter-spacing:2px;font-weight:650}section,header{padding:44px 0;border-bottom:1px solid #2b384b}header p{max-width:870px;font-size:18px}.grid,.pair{display:grid;grid-template-columns:3.16fr 1fr;gap:22px}.pair{grid-template-columns:1fr 1fr}figure{margin:0}img,video{display:block;width:100%;border-radius:10px;background:#080d18}video{aspect-ratio:16/9}.tall{aspect-ratio:9/16}figcaption{font-size:14px;margin:10px 0}code,pre{font:14px/1.7 ui-monospace,Menlo,monospace;color:#b8e4ff;overflow-wrap:anywhere}pre,article{padding:20px;background:#121e30;border-radius:12px;white-space:pre-wrap;margin:0 0 16px}article{white-space:normal}table{width:100%;border-collapse:collapse;margin:16px 0 24px}td,th{text-align:left;vertical-align:top;padding:13px 10px;border-bottom:1px solid #2b384b;overflow-wrap:anywhere}th{color:#92a6c0}td:first-child{color:white;width:23%}.compare{position:relative}.compare img+img{position:absolute;inset:0;clip-path:inset(0 0 0 var(--split,50%))}.compare i{position:absolute;inset:0 auto 0 var(--split,50%);width:2px;background:white}input{width:100%;accent-color:#72e9dd}.row{justify-content:space-between;color:#ffcb80;font-size:14px}summary{cursor:pointer}details{padding:14px 0}button{background:#18304a;color:white;padding:8px 15px;border:1px solid #35526b;border-radius:20px;cursor:pointer}button:hover{background:#236475}footer{padding:28px 0 60px;color:#96a8bd} @media(max-width:720px){.grid,.pair{grid-template-columns:1fr}.tall{max-height:440px;width:auto;max-width:100%}td,th{padding:9px 4px;font-size:14px}nav{gap:12px}nav b{width:100%}section,header{padding:26px 0}}
+</style>
+<nav><b>ASTRA / BLENDER</b><a href="#film">样片</a><a href="#look">画质对照</a><a href="#build">制作链路</a><a href="#files">文件地图</a><a href="#local">本地复现</a></nav>
+<main>
+<header><small><a href="blender-pipeline.html">← 返回 Codex + Blender 制作 SOP</a>　<a href="blender-pipeline.html#model">拆解三维拱门 ↗</a></small>
+<h1>样片与画质实验</h1>
+<p>本页保留早期样片、材质测试和参考片研究。当前项目的完整操作步骤与目录说明见主报告。</p>
+<code>~/Documents/ChatGPT/astra-blender/　·　bpy 5.3.1　·　Cycles　·　FFmpeg</code></header>
+<section id="flight"><small>NEW　/　CAMERA STUDY</small><h2>暮潮 · 六秒穿越海上拱廊</h2>
+<video controls playsinline preload="metadata" src="../outputs/flight/flight.mp4"></video>
+<figcaption><a href="../outputs/flight/flight.mp4">播放原片</a>　·　<a href="../outputs/flight/flight.jpg">12 帧抽样</a>　·　<a href="../outputs/flight/flight.blend">三维工程</a>　·　<a href="../outputs/flight/flight.json">镜头配置</a>　·　<a href="../outputs/flight/flight.audit.json">成片检查</a></figcaption>
+<p>透视相机穿过四道拱门，从高处向水面下降，随后上升并减速。沿途以石柱的遮挡和灯塔的显现引导视线。焦距从 27 mm 变到 22 mm，再收至 28 mm。近处的立柱比远山移动得更快，这种视差来自相机在三维空间中的位移。</p>
+<p>本地正式制作脚本计时 150.69 秒，含场景构建、渲染、合成和初次验收。重新打开工程测得相机路径长 36.146 个场景单位。成片解码 144 帧，黑帧、相邻重复和阈值突变均为 0。</p>
+<p>为控制成本，石材和山体用程序生成的几何体与顶点颜色表现，水面材质用噪声扰动法线产生镜面反射，后期增加柔光与暗角。水纹、远处鸟形和树木没有独立运动。风格化样片用于检验空间叙事，未测试照片级流体、体积云或实景扫描。</p>
+<details><summary>工程决策 · Flowith 仓库能提供多少制作代码？</summary>
+<p>实查 <a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra/tree/1dd424d66cb6e52defe51ad000e5717389ca0492">固定版本 1dd424d</a>。data/projects.json 的 3,307 条记录中，301 条 tools 含 Blender，15 条有非空 prompt，4 条的 links 中出现 github.com。外链中包含通用工具，不能据此推断存在对应视频的可运行源码。统计包括游戏等多种类别。</p>
+<p>六个 .mjs 文件负责导入、刷新、构建目录、校验和链接检查。仓库内没有 .py 或 .blend。<a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/1dd424d66cb6e52defe51ad000e5717389ca0492/skills/gpt-6-3-astra-cases/recipes/sutro-baths-blender-6-3.md">浴场说明</a>明确区分作者帖子与整理者建议，未提供原相机参数或制作工程。我们的 <a href="../pipeline/references.py">本地检索器</a> 仅按标题取最多三项。渲染不依赖该仓库或在线服务。</p></details>
+<details><summary>成本与验收 · 看看六帧预览发现了什么</summary>
+<img loading="lazy" src="../outputs/flight/flight.preview.jpg" alt="修改收尾机位前的六帧预览">
+<p>首轮预览只算六帧，长宽各为正式片的 40%，每像素一次采样。末帧塔尖贴近上边缘，正式版抬高取景目标并调宽视角，同时减小水纹扰动。成片 144 帧、720p、每像素五次采样。两者的理论像素采样量相差 750 倍，实际耗时还包括初始化、建模和编码。</p>
+<p><a href="../pipeline/motion.py">相机检查</a>记录三维路径长度与最大帧间步长，拒绝声明了运动但没有位移的路径。<a href="../pipeline/audit.py">解码检查</a>对灰度缩略帧筛查黑帧、重复与大幅变化，详细规则见<a href="../README.md">复现说明</a>。验收不包含自动美术打分。</p></details></section>
+<section id="film"><small>01　/　SCREENING</small><h2>首版样片 · 同一套程序，两种画幅</h2>
+<div class="grid"><figure><video id="movie" controls playsinline preload="metadata" poster="assets/original.png" src="../outputs/attention/attention.mp4"></video>
+<figcaption><a href="../outputs/attention/attention.mp4">自注意力</a>　12 秒 · 1280 × 720 · 24 fps · 288 帧</figcaption>
+<div class="row"><button data-f="0">查询</button><button data-f="67">缩放点积</button><button data-f="144">归一化</button><button data-f="213">加权求和</button></div></figure>
+<figure><video class="tall" controls playsinline muted preload="metadata" src="../outputs/kinetic/kinetic.mp4"></video><figcaption><a href="../outputs/kinetic/kinetic.mp4">动态雕塑</a>　3 秒 · 540 × 960 · 72 帧</figcaption></figure></div>
+<p>按钮可跳到对应章节。左片用固定机位解释同一个查询，右片用十二枚圆环展示独立场景脚本。两片均含合成立体声，无旁白。若内嵌播放受限，点击片名打开原片。</p></section>
+<section id="look"><small>02　/　LOOK DEVELOPMENT</small><h2>拖动分界线，比较同一帧的两种材质</h2>
+<div class="row"><b>左　原片 · 法线渐变</b><b>右　试渲染 · 金属涂层与三盏面光</b></div>
+<div class="compare" id="compare"><img src="assets/original.png" alt="原始第185帧"><img src="../outputs/attention/study.png" alt="调整后的第185帧"><i></i></div>
+<input type="range" aria-label="原片所占宽度" id="split" min="0" max="100" value="50">
+<p>两边均为第 185 帧，约 7.67 秒，采用相同的正交机位、构图和 720p 输出。看右上方的金色球体，原图能看到三角切面，试渲染出现弧形反光，球面更圆滑。高光也有些过亮，会和数字争夺注意力。</p>
+<p><strong>右图只做了一帧，成片保留原样。</strong>本次同时改了细分、光照、材质、采样和降噪，不能把差异单独归因于采样数。<a href="../outputs/attention/look_test.py">试渲染脚本</a> · <a href="../outputs/attention/study.png">查看完整右图</a></p>
+<table><tr><th>差距</th><th>当前证据</th><th>下一版怎么做、怎么看效果</th></tr>
+<tr><td>镜头与节奏</td><td>四个章节沿用同一台固定正交相机，球体持续旋转，观众主要靠阅读字幕区分阶段。</td><td>先用近景突出「追」，拉开呈现三个键，再跟随权重最大的金色信号回到输出。关掉字幕仍应能辨认信息流的方向。</td></tr>
+<tr><td>造型与质感</td><td>球体和轨道反复出现。原材质把法线与固定向量做点积，映射到自发光颜色，场景没有灯光对象。</td><td>参考右图，保留球体的柔和轮廓光，压低白色反光。让 Q、K、V 分别具备可识别的形状，避免完全依赖颜色。</td></tr>
+<tr><td>精度与稳定性</td><td>Cycles 每像素 2 次采样，反弹上限 0，关闭降噪。细环和高反差轮廓需要重点观察。</td><td>右图采用 32 次采样、4 次反弹和降噪。先在最复杂的连续 24 帧检查闪烁与拖影，再试 1080p 或 4K。4K 像素量为 720p 的 9 倍，耗时需实测。</td></tr>
+<tr><td>信息与声音</td><td>字幕直接切换，音乐由代码生成，未按章节设计解说。</td><td>让数值跟随光点逐个出现。为归一化与汇聚分别设计音效，按旁白实读时间分配镜头，必要时延长片长。</td></tr></table>
+<p>这是一份基于本机工程的诊断。未获取他人同场景、同硬件的完整工程，无法给出可比的画质评分或渲染成本排名。</p></section>
+<section id="references"><small>02 B　/　SHOT STUDY</small><h2>为什么参考片有穿行感，原片只有物体在动？</h2>
+<p>从 <a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/main/cases/stack-blender.md">Flowith 的 Blender 案例索引</a> 中抽看两部原片。下表按播放器时间记下可见画面，无法从这些画面确认实际焦距、相机曲线或外部素材比例。</p>
+<table><tr><th>参考片</th><th>可回看的画面</th><th>如何迁移到注意力动画</th></tr>
+<tr><td><a href="https://video.twimg.com/amplify_video/2131468268355637248/vid/avc1/3840x2160/vb9_BpydymmBVX1I.mp4">苏特罗浴场</a> · <a href="https://x.com/sharifshameem/status/2131470229683548483">作者</a></td><td>1.4 秒的海浪、栈道、玻璃建筑与远景塔楼交代尺度。7.6 秒外墙占比变大，11.6 秒已进入泳池大厅，近处钢柱与远墙形成层次。</td><td>先让观众看清三个词的空间关系，再靠近「追」。保留可辨认的前景边缘和远处目标，让观众知道自己移动了多远。</td></tr>
+<tr><td><a href="https://video.twimg.com/amplify_video/2131511219496304641/vid/avc1/3840x2160/exuqnYrld0dMN_n9.mp4">无人机穿越</a> · <a href="https://x.com/cfenghub/status/2131588853458755916">收录帖</a></td><td>约 13.1 秒近处枝叶从溪谷侧面掠过，16.4 秒画面倾斜俯视海蚀拱门，20.9 秒视点靠近水面，地平线展开。24.8 秒进入霓虹街道。</td><td>用一条信号做视线引导。让镜头穿过有厚度的环形结构，到达输出端后减速、展开全景。不要在阅读数值时继续大幅滚转。</td></tr></table>
+<p><strong>建议分镜，尚未制作。</strong>0–2 秒斜向推进到「追」；2–5 秒跟随查询穿过前景，露出三个键；5–8 秒稳定机位并排读取权重；8–12 秒沿金色主支路回到输出端，最后展示三路共同贡献。用透视相机重排纵深，并将当前固定像素位置的标签改为跟随三维锚点投影，避免移动后数值错位。</p></section>
+<section id="build"><small>03　/　PIPELINE</small><h2>从文字到像素，谁负责哪一步</h2>
+<article><strong>原始提示词</strong><br>做一段 12 秒、横屏、中文的原创 3D 科普动画。用「小猫 / 追 / 毛线球」解释单头自注意力。聚焦“追”，展示缩放点积、归一化与 V 加权求和。深蓝背景，青绿与琥珀色光路，轻电子音效。</article>
+<ol>
+<li><strong>Codex 拆解需求。</strong>读取 <a href="../outputs/attention/brief.txt">brief.txt</a> 和 <a href="../.agents/skills/blender-story/SKILL.md">Skill</a>，写出分镜配置和 Python 场景。单独修改提示词后，需让 Codex 转换一次。film.py 不自动解析自然语言。</li>
+<li><strong>配置控制内容。</strong><a href="../outputs/attention/attention.json">attention.json</a> 指定分数、颜色、时长和章节起点。<a href="../pipeline/film.py">film.py</a> 根据 scene 字段导入对应模块。全新题材通常要写新的 build 函数。</li>
+<li><strong>Blender 构建三维世界。</strong><a href="../outputs/attention/attention.py">attention.py</a> 和 <a href="../pipeline/studio.py">studio.py</a> 创建相机、球体、环与曲线，按归一化时间写入旋转、位置和缩放关键帧。先保存可编辑 .blend，再让 Cycles 逐帧渲染。</li>
+<li><strong>Pillow 叠加画面。</strong>透明背景的 raw.png 每帧覆盖一次。overlay 函数加入深蓝底、光晕、文字与进度条，保存为 00000.png 至 00287.png。Blender 帧 1 对应文件 00000.png。</li>
+<li><strong>合成声音和视频。</strong><a href="../pipeline/score.py">score.py</a> 合成 48 kHz 立体声 WAV。FFmpeg 读取图片序列和音轨，用 H.264、CRF 16、yuv420p 和 AAC 192 kb/s 目标码率封装 MP4。</li>
+<li><strong>验收。</strong><a href="../pipeline/verify.py">verify.py</a> 使用 ffprobe 核对编码、帧数、分辨率、帧率、时长，再用 FFmpeg 完整解码。另抽取 12 帧拼图，供人工检查画面。编码通过不能保证字幕、叙事或美术质量。</li></ol>
+<div class="pair"><figure><img src="assets/raw.png" alt="三维渲染透明图层"><figcaption>最后一帧 · 三维透明层，页面底色透出</figcaption></figure><figure><img src="assets/final.png" alt="字幕和光晕合成结果"><figcaption>同一帧 · 加入图文与光晕后的 PNG</figcaption></figure></div>
+<h3>一个数值如何变成画面里的光路？</h3>
+<div class="pair"><pre>"tokens": ["小猫", "追", "毛线球"],
+"query": 1,
+"scores": [1.2, 0, 2],
+"values": [[1,0], [0,1], [1,1]]</pre><p>索引从 0 开始，查询词为「追」。预设的三个缩放分数经 softmax 转为 28.4%、8.5%、63.1%。第三条线最粗。用未舍入的权重混合三个 V，得到约 (0.91, 0.72)。</p></div>
+<p>这是单头注意力的一行教学演示。脚本没有加载模型，也没有从 Q、K 的真实向量计算点积。修改输入时应同步更新字幕和主题。</p></section>
+<section id="files"><small>04　/　ARTIFACTS</small><h2>想改什么，就打开哪个文件</h2>
+<table><tr><th>文件与内容</th><th>横屏样片</th><th>竖屏样片</th></tr>
+<tr><td>配置与分镜</td><td><a href="../outputs/attention/attention.json">attention.json</a> · 三词、四章</td><td><a href="../outputs/kinetic/kinetic.json">kinetic.json</a> · 12 环与配色</td></tr>
+<tr><td>场景代码</td><td><a href="../outputs/attention/attention.py">attention.py</a></td><td><a href="../outputs/kinetic/kinetic.py">kinetic.py</a></td></tr>
+<tr><td>可编辑三维工程</td><td><a href="../outputs/attention/attention.blend">attention.blend</a> · 32 个对象</td><td><a href="../outputs/kinetic/kinetic.blend">kinetic.blend</a> · 13 个对象</td></tr>
+<tr><td>抽帧 JPG</td><td><a href="../outputs/attention/attention.jpg">12 帧总览</a> · <a href="../outputs/attention/attention.preview.jpg">四阶段预览</a></td><td><a href="../outputs/kinetic/kinetic.jpg">12 帧总览</a></td></tr>
+<tr><td>成片验收记录</td><td><a href="../outputs/attention/attention.check.json">288 帧 · 12.000 秒</a></td><td><a href="../outputs/kinetic/kinetic.check.json">72 帧 · 3.000 秒</a></td></tr></table>
+<p>字幕已烧录到视频像素中。打开 .blend 只能看到三维部分，改文字需编辑配置或 overlay 后重新合成。当前程序每次从代码重建场景，包括预览模式，手工修改的 .blend 请另存。</p>
+<details><summary>展开查看横屏成片的 12 帧时间线</summary><img loading="lazy" src="../outputs/attention/attention.jpg" alt="每秒一帧的横屏样片"></details></section>
+<section id="local"><small>05　/　LOCAL SETUP</small><h2>本地装在哪里，如何复现</h2>
+<p>当前项目已在独立虚拟环境中安装并实测 <strong>bpy 5.3.1</strong>，可直接运行 Blender 渲染。未在常用应用目录、PATH 或 Spotlight 索引中找到 Blender.app。本流程无需 MCP。要用鼠标编辑 .blend，可另装 <a href="https://www.blender.org/download/">Blender 桌面版</a>。</p>
+<pre>astra-blender/
+├── docs/blender-pipeline.html     本报告
+├── docs/assets/                   对照图
+├── outputs/                       源码、配置、工程和成片
+├── work/env/bin/python            项目 Python 3.13
+├── work/env/lib/python3.13/site-packages/bpy/
+├── work/attention/                288 张合成帧、raw.png、score.wav
+└── work/kinetic/                  72 张合成帧、raw.png、score.wav</pre>
+<p>迁移时请保留 docs、pipeline、outputs、.agents 的相对位置及 README.md。每条片子的目录独立，复渲需要公共代码。完整目录说明见<a href="blender-pipeline.html#map">文件地图</a>。</p>
+<pre>cd astra-blender
+work/env/bin/python -c 'import bpy; print(bpy.app.version_string)'
+work/env/bin/python pipeline/verify.py outputs/attention/attention.json outputs/attention/attention.mp4
+work/env/bin/python outputs/attention/look_test.py</pre>
+<details><summary>用新文件名制作下一版，保留已有成片</summary>
+<pre>cd astra-blender
+mkdir -p outputs/next && cp -n outputs/attention/attention.{json,py} outputs/next/ && mv -n outputs/next/attention.json outputs/next/next.json
+# Edit next.json before rendering.
+work/env/bin/python pipeline/film.py outputs/next/next.json --preview
+work/env/bin/python pipeline/film.py outputs/next/next.json</pre>
+<p>新配置文件名决定输出前缀，scene 字段决定实际场景。只加载可信 Python 模块。中文字体依赖本机的 Alibaba-PuHuiTi，复现依赖和音频设置见 <a href="../README.md">工程说明</a>。</p></details></section>
+<footer>参考流程　<a href="../pipeline/sources.md">来源与授权说明</a>　·　<a href="../outputs/attention/progress.json">首版制作记录</a>　·　<a href="#film">返回样片</a></footer></main>
+<script>
+const slider=document.querySelector('#split')
+slider.oninput=()=>document.querySelector('#compare').style.setProperty('--split',slider.value+'%')
+const movie=document.querySelector('#movie')
+document.querySelectorAll('[data-f]').forEach(button=>button.onclick=()=>{
+ movie.currentTime=Number(button.dataset.f)/24
+ movie.play().catch(()=>{})
+})
+</script></html>

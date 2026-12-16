@@ -1,0 +1,20 @@
+{
+  "scene": "kinetic",
+  "width": 540,
+  "height": 960,
+  "fps": 24,
+  "seconds": 3,
+  "colors": [
+    "#FAAC61",
+    "#71E5D6",
+    "#B5A3FF"
+  ],
+  "rings": 12,
+  "chapters": [
+    [
+      0,
+      "Orbit",
+      ""
+    ]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "decoded": 144,
+  "black_frames": [],
+  "repeats": [],
+  "large_changes": [],
+  "change_threshold": 44.48,
+  "median_change": 11.12,
+  "render": {
+    "frames": 144,
+    "travel": 36.146,
+    "peak_step": 0.328,
+    "projection": "PERSP",
+    "rendered": 144,
+    "seconds_elapsed": 377.51
+  }
+}
