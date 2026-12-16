@@ -185,8 +185,67 @@
 .mech-item p { font-size: 13.5px; color: var(--ink-muted); line-height: 1.65; margin: 0; }
 .case-map td { vertical-align: middle; }
 .case-map .jump-links { display: flex; gap: 10px; flex-wrap: nowrap; white-space: nowrap; font-size: 13px; font-weight: 600; }
+/* Verification Code Viewer in #judge */
+.vcode-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  margin: 16px 0 18px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.vcode-tabs button {
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vcode-tabs button:hover { background: rgba(255, 255, 255, 0.72); color: var(--ink); border-color: transparent; }
+.vcode-tabs button[aria-pressed="true"] { background: var(--hero-bg); color: #fff6da; border-color: var(--hero-bg); box-shadow: var(--shadow-sm); }
+.vcode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.vcode-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.vcode-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface-tint);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.vcode-head b { color: var(--ink); font-size: 13.5px; }
+.vcode-box pre {
+  margin: 0;
+  border-radius: 0;
+  flex: 1;
+  max-height: 360px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  padding: 14px 16px;
+}
+.vcode-panel[hidden] { display: none; }
 @media (max-width: 960px) {
   .mech-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vcode-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .vcode-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 }
 @media (max-width: 540px) {
   .mech-grid { grid-template-columns: 1fr; }
@@ -389,6 +448,19 @@ for y in (-5, 2, 9, 16):
 <p><b>技术检查</b>　<a href="../pipeline/verify.py">verify.py</a> 读取音视频流并完整解码，确认 144 帧、画布尺寸和时长。<a href="../pipeline/audit.py">audit.py</a> 另用缩小的灰度帧检查异常。</p>
 <p><b>本片实测</b>　黑帧 0，连续重复帧 0，超阈值变化 0。镜头是否穿模、构图是否好看，还要看片确认。要调运镜，请回到第 2 步改参数或另存 .blend 再编辑。</p>
 <details><summary>如何验证这一步</summary><p>在项目根目录执行 <code>python3 -B -m c2a verify flight</code> 对照源工程、相机与成片，再看一遍视频。要排查黑帧与跳变，核对下方逐帧检查 JSON。</p></details>
+<details><summary>查看核心验收源码 · c2a/film.py</summary><pre>def verify(c, path):
+    file, s = open_source(c)
+    cfg = json.loads(file.with_suffix('.json').read_text())
+    check(cfg, file.with_suffix('.mp4'), write=False)
+    require(s.frame_end == c['frames'] and 1 &lt;= c['frame'] &lt;= s.frame_end, 'duration')
+    require(inspect_motion(s) == json.loads((path/'motion.json').read_text()), 'motion')
+    for t, x, y, z, tx, tz, roll, lens in cfg['camera']:
+        s.frame_set(1 + round(t * (s.frame_end - 1)))
+        values = [*s.camera.location, s.camera.data.lens]
+        require(max(abs(a - b) for a, b in zip(values, [x, y, z, lens])) &lt; 1e-5, 'camera')
+    im = Image.open(path/'frame.png')
+    require(im.size == (cfg['width'], cfg['height']) and im.convert('L').getextrema()[1] &gt; 20, 'frame')
+    return dict(keyframes=len(cfg['camera']), frame=c['frame'], frames=s.frame_end, fps=cfg['fps'])</pre></details>
 <div class="sop-docs"><b>产物与源码</b><a href="../outputs/flight/flight.mp4">成片 MP4</a><a href="../outputs/flight/flight.check.json">格式检查 JSON</a><a href="../outputs/flight/flight.audit.json">逐帧检查 JSON</a></div>
 </div>
 <div class="sop-pager"><button class="return" id="sop-return">↑ 流程</button><button class="back" id="sop-back">← 上一步</button><small id="sop-position">01 / 07</small><button class="forward" id="sop-forward">下一步 →</button></div>
@@ -483,6 +555,21 @@ Y / mm       0    7260</pre>
 }</pre><a href="assessment.json">查看完整记录</a>
 <p><strong>改哪里　</strong>若跨度不符，先核对 span 和图纸单位，再看标注引用的端点。</p>
 <details><summary>如何验证这一步</summary><p>项目的负例测试把预期跨度增加了 50 mm。即使 DXF 能打开，尺寸检查也会拒绝。</p></details>
+<details><summary>查看核心验收源码 · c2a/cad.py</summary><pre>def verify(c, path):
+    doc = ezdxf.readfile(path/'arcade.dxf')
+    require(not doc.audit().has_errors and doc.units == 4, 'invalid DXF or units')
+    m = doc.modelspace()
+    dims = sorted(d.get_measurement() for d in m.query('DIMENSION'))
+    expected = sorted([c['span'], c['pitch'] * (c['axes'] - 1)])
+    require(dims == expected, 'dimension mismatch')
+    labels = [e.dxf.text for d in m.query('DIMENSION') for e in d.virtual_entities()
+              if e.dxftype() in {'TEXT', 'MTEXT'}]
+    require(sorted(labels) == sorted(str(int(n)) for n in expected), 'displayed dimension mismatch')
+    piers = m.query('LWPOLYLINE[layer=="PIERS"]')
+    require(len(piers) == 2 * c['axes'] and len(m.query('ARC')) == 4, 'geometry')
+    centers = [tuple(sum(row[i] for row in p)/len(p) for i in [0, 1]) for p in piers]
+    require(sorted(centers) == [(8200 + i*c['pitch'], y) for i in range(c['axes']) for y in [0, c['span']]], 'grid')
+    return dict(entities=len(m), dimensions_mm=dims, piers=len(piers))</pre></details>
 <div class="sop-docs"><b>73 个实体</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="../artifacts/arcade/receipt.json">文件清单</a></div>
 </div>
 <div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
@@ -568,6 +655,21 @@ python3 -B -m c2a verify arcade --out work/demo_arcade</pre></details></div>
 }</pre><a href="assessment.json">查看完整记录</a>
 <p><strong>改哪里　</strong>检查器在 slides.py。图表数据变更时，要以更新后的来源为准。</p>
 <details><summary>如何验证这一步</summary><p>回读验证覆盖文件、数据及已有预览数量，本次转档用 LibreOffice，未在 Microsoft PowerPoint 内实测。</p></details>
+<details><summary>查看核心验收源码 · c2a/slides.py</summary><pre>def verify(c, path):
+    with zipfile.ZipFile(path/'showcase.pptx') as deck:
+        names = deck.namelist()
+        slides = [p for p in names if p.startswith('ppt/slides/slide') and p.endswith('.xml')]
+        charts = [p for p in names if '/charts/chart' in p and p.endswith('.xml')]
+        require(len(slides) == c['pages'] and len(charts) == 1, 'page/chart count')
+        chart = ET.fromstring(deck.read(charts[0]))
+        values = [float(v.text) for v in chart.findall('.//{*}val//{*}pt/{*}v')]
+        keys = json.loads((ROOT/'outputs'/c['source']/f"{c['source']}.json").read_text())['camera']
+        require(values == [k[3] for k in keys], 'chart values')
+        require(values == workbook_values(deck), 'workbook data mismatch')
+        for slide in slides:
+            require(ET.fromstring(deck.read(slide)).find('.//{*}t') is not None, 'editable text')
+    require(len(list(path.glob('page-*.png'))) == c['pages'], 'office render')
+    return dict(pages=len(slides), native_charts=len(charts), heights=values)</pre></details>
 <div class="sop-docs"><b>4 页 · 1 张图表</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="../artifacts/showcase/receipt.json">文件清单</a></div>
 </div>
 <div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
@@ -649,6 +751,21 @@ require(error <= tolerance, "camera changed")</pre>
 }</pre><a href="assessment.json">查看完整记录</a>
 <p><strong>改哪里　</strong>若结果改变，沿帧号检查源工程，再核对 CSV 的轴顺序与单位。</p>
 <details><summary>如何验证这一步</summary><p>验收读的是已导出的数据。要验证工程改动是否进入图中，需重新执行 build 采集。</p></details>
+<details><summary>查看核心验收源码 · c2a/science.py</summary><pre>def verify(c, path):
+    a, b = (read(path/(name + '.csv')) for name in c['projects'])
+    require(a.shape == b.shape == (c['frames'], 19), 'shape')
+    require(np.isfinite(a).all() and np.isfinite(b).all(), 'finite')
+    require(np.allclose(a[:, 1], np.arange(len(a)) / c['fps']), 'timing')
+    require(np.ptp(a[:, 14]) &gt; 0 and np.ptp(a[:, 2]) &gt; 0, 'static camera')
+    keys = json.loads((ROOT/'outputs'/c['projects'][0]/f"{c['projects'][0]}.json").read_text())['camera']
+    for t, x, y, z, tx, tz, roll, lens in keys:
+        row = a[round(t * (len(a) - 1))]
+        require(np.allclose(row[[6, 10, 14, 2]], [x, y, z, lens]), 'XYZ or lens mismatch')
+    error = float(np.max(abs(a - b)))
+    require(error &lt;= c['tolerance'], 'camera changed')
+    require(len(ET.parse(path/'trajectory.svg').findall('.//{*}text')) &gt; 8, 'SVG labels')
+    require((path/'trajectory.pdf').read_bytes().startswith(b'%PDF-'), 'PDF header')
+    return dict(frames=len(a), max_difference=error, min_height=float(a[:, 14].min()))</pre></details>
 <div class="sop-docs"><b>144 对样本</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="../artifacts/trajectory/receipt.json">文件清单</a></div>
 </div>
 <div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
@@ -732,6 +849,19 @@ length = (4 - 1) * pitch</pre>
 }</pre><a href="assessment.json">查看完整记录</a>
 <p><strong>改哪里　</strong>若柱网不一致，先排查毫米转米、原点和轴向，再追查各构件位置。</p>
 <details><summary>如何验证这一步</summary><p>当前通过的是几何和数量检查，未做碰撞检测、结构计算或建筑规范审查。</p></details>
+<details><summary>查看核心验收源码 · c2a/architecture.py</summary><pre>def verify(c, path):
+    doc = ifc.open(str(path/'pavilion.ifc'))
+    g = grid(c)
+    require(g == json.loads((path/'grid.json').read_text()), 'grid source changed')
+    require(doc.schema == 'IFC4' and len(doc.by_type('IfcBuildingStorey')) == 1, 'IFC structure')
+    parts = geometry(doc)
+    require(len(doc.by_type('IfcColumn')) == g['axes'] * 2, 'column count')
+    require(len(doc.by_type('IfcMember')) == c['fins'], 'sunshade count')
+    centers = sorted(tuple(np.mean(v, axis=0)[:2]) for name, v, f in parts if name == 'Pier')
+    expected = [(i*g['pitch']/1000, s*g['span']/2000) for i in range(g['axes']) for s in [-1, 1]]
+    require(np.allclose(centers, expected, atol=.0001), 'pier coordinates')
+    require(len(parts) == len(list(components(c, g))), 'missing elements')
+    return dict(elements=len(parts), piers=len(centers), schema=doc.schema)</pre></details>
 <div class="sop-docs"><b>8 个柱心</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="../artifacts/pavilion/receipt.json">文件清单</a></div>
 </div>
 <div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
@@ -814,6 +944,20 @@ thickness      3 mm</pre>
 }</pre><a href="assessment.json">查看完整记录</a>
 <p><strong>改哪里　</strong>若发现开边，回到 shell 检查环口与内外壁连接。</p>
 <details><summary>如何验证这一步</summary><p>检查通过仍不能证明无自交或可安全制造。具体材料、壁厚和热设计需单独审核。</p></details>
+<details><summary>查看核心验收源码 · c2a/design.py</summary><pre>def verify(c, path):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.wm.stl_import(filepath=str(path/'shade.stl'))
+    obj = bpy.context.selected_objects[0]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    require(all(e.is_manifold and e.is_contiguous for e in bm.edges), 'open or inverted edge')
+    require(abs(obj.dimensions.z - c['height']) &lt; .01 and bm.calc_volume(signed=True) &gt; 0, 'bounds or orientation')
+    require(abs(obj.dimensions.x - 2 * c['radius']) &lt; .1, 'diameter')
+    info = dict(triangles=len(bm.faces), height_mm=obj.dimensions.z, volume_mm3=round(bm.calc_volume(), 2))
+    bm.free()
+    bpy.ops.wm.open_mainfile(filepath=str(path/'shade.blend'))
+    require('Shade' in bpy.data.objects and len(bpy.data.objects['Shade'].data.materials) == 2, 'source')
+    return info</pre></details>
 <div class="sop-docs"><b>120,960 个面</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="../artifacts/lantern/receipt.json">文件清单</a></div>
 </div>
 <div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
@@ -1103,7 +1247,185 @@ python3 -B -m c2a verify lantern48 --out work/variant</pre></details>
 <tr><td><a href="../tests/test_framework.py">16 项负例单元测试</a><br><a href="../tests/test_judges.py">（7 框架 + 9 独立判官）</a></td><td>覆盖文件篡改、缺件、参数漂移、覆盖保护、失败阻断发布、依赖拓扑、跨度错误、100 倍标注偏差、空白/重复预览、过期或拒绝复核。</td><td>哈希校验与指纹仅检测交付后变化；独立基准由仓库内维护，第三方盲评仍需外部引入。</td></tr>
 <tr><td>可编辑性与呈现效果</td><td>重开三维模型、解析原生图表与内嵌工作簿；通过 LibreOffice 转 PDF 后核对 4 页预览。</td><td>字体替换、排版遮挡、运镜节奏需在目标观看端目检；本次未在 Microsoft PowerPoint 中实测。</td></tr>
 <tr><td>工程设计边界</td><td>核对柱心坐标一致、IFC 几何可网格化、STL 流形封闭且按毫米匹配外径与高度。</td><td>未涵盖结构力学计算、碰撞审查、热设计、最小法向壁厚或可制造性验证，仅供概念设计。</td></tr>
-</tbody></table></div></section>
+</tbody></table></div>
+<h3 id="verify-code">六类核心验收源码对照（生成端 verify vs 独立判官 judge）</h3>
+<p class="intro">切换下方领域标签，直接对照同一产物的两层校验代码：左侧为生成端自检（与 <code>cases/*.json</code> 核对），右侧为独立原生读取器（不读取生成配置，提取客观指标交由 <a href="../acceptance/baseline.json">baseline.json</a> 独立比对）。</p>
+<div class="vcode-tabs" role="group" aria-label="选择领域查看验收源码">
+<button type="button" data-vcode="arcade" aria-pressed="true">二维 CAD</button>
+<button type="button" data-vcode="flight" aria-pressed="false">Blender 动画</button>
+<button type="button" data-vcode="showcase" aria-pressed="false">PPT 演示</button>
+<button type="button" data-vcode="trajectory" aria-pressed="false">科研绘图</button>
+<button type="button" data-vcode="pavilion" aria-pressed="false">建筑 BIM</button>
+<button type="button" data-vcode="lantern" aria-pressed="false">工业设计</button>
+</div>
+<div class="vcode-panel" data-vpanel="arcade"><div class="vcode-grid">
+<div class="vcode-box"><div class="vcode-head"><b>生成端自检 · verify(c, path)</b><a href="../c2a/cad.py">c2a/cad.py</a></div><pre>doc = ezdxf.readfile(path/'arcade.dxf')
+require(not doc.audit().has_errors and doc.units == 4, 'invalid DXF or units')
+m = doc.modelspace()
+dims = sorted(d.get_measurement() for d in m.query('DIMENSION'))
+expected = sorted([c['span'], c['pitch'] * (c['axes'] - 1)])
+require(dims == expected, 'dimension mismatch')
+labels = [e.dxf.text for d in m.query('DIMENSION') for e in d.virtual_entities()
+          if e.dxftype() in {'TEXT', 'MTEXT'}]
+require(sorted(labels) == sorted(str(int(n)) for n in expected), 'displayed dimension mismatch')
+piers = m.query('LWPOLYLINE[layer=="PIERS"]')
+require(len(piers) == 2 * c['axes'] and len(m.query('ARC')) == 4, 'geometry')
+centers = [tuple(sum(row[i] for row in p)/len(p) for i in [0, 1]) for p in piers]
+require(sorted(centers) == [(8200 + i*c['pitch'], y) for i in range(c['axes']) for y in [0, c['span']]], 'grid')</pre></div>
+<div class="vcode-box"><div class="vcode-head"><b>独立四层读取器 · arcade(path)</b><a href="../c2a/judges/native.py">c2a/judges/native.py</a></div><pre>doc = ezdxf.readfile(path/'arcade.dxf')
+model = doc.modelspace()
+piers = list(model.query('LWPOLYLINE[layer=="PIERS"]'))
+centers = [tuple(sum(v[j] for v in p)/len(p) for j in [0, 1]) for p in piers]
+xs, ys = (sorted(set(d)) for d in zip(*centers))
+stamped = []
+for dim in sorted(model.query('DIMENSION'), key=lambda d: d.get_measurement()):
+    block = doc.blocks.get(dim.dxf.geometry)
+    stamped.extend(e.dxf.text for e in block.query('TEXT MTEXT'))
+return dict(units=doc.units, audit_errors=len(doc.audit().errors),
+            displayed_mm=stamped, arcs=len(model.query('ARC')),
+            closed_piers=sum(p.closed for p in piers),
+            dimensions_mm=sorted(d.get_measurement() for d in model.query('DIMENSION')),
+            axes_mm=[x - xs[0] for x in xs], rows=len(ys), span_mm=ys[-1] - ys[0],
+            full_grid=sorted(centers) == [(x, y) for x in xs for y in ys])</pre></div>
+</div></div>
+<div class="vcode-panel" data-vpanel="flight" hidden><div class="vcode-grid">
+<div class="vcode-box"><div class="vcode-head"><b>生成端自检 · verify(c, path)</b><a href="../c2a/film.py">c2a/film.py</a></div><pre>file, s = open_source(c)
+cfg = json.loads(file.with_suffix('.json').read_text())
+check(cfg, file.with_suffix('.mp4'), write=False)
+require(s.frame_end == c['frames'] and 1 &lt;= c['frame'] &lt;= s.frame_end, 'duration')
+require(inspect_motion(s) == json.loads((path/'motion.json').read_text()), 'motion')
+for t, x, y, z, tx, tz, roll, lens in cfg['camera']:
+    s.frame_set(1 + round(t * (s.frame_end - 1)))
+    values = [*s.camera.location, s.camera.data.lens]
+    require(max(abs(a - b) for a, b in zip(values, [x, y, z, lens])) &lt; 1e-5, 'camera')
+im = Image.open(path/'frame.png')
+require(im.size == (cfg['width'], cfg['height']) and im.convert('L').getextrema()[1] &gt; 20, 'frame')</pre></div>
+<div class="vcode-box"><div class="vcode-head"><b>独立四层读取器 · flight(path)</b><a href="../c2a/judges/native.py">c2a/judges/native.py</a></div><pre>probe = ['ffprobe', '-v', 'error', '-count_frames', '-show_streams', '-of', 'json']
+streams = json.loads(subprocess.check_output([*probe, stem.with_suffix('.mp4')]))['streams']
+video, sound = streams
+scene = open_scene(stem.with_suffix('.blend'))
+keys = [capture(scene, i) for i in (1, 41, 83, 115, 144)]
+return dict(streams=[s['codec_name'] for s in streams], blend_camera=scene.camera.data.type,
+            mesh=any(o.type == 'MESH' and len(o.data.vertices) &gt; 100 for o in scene.objects),
+            frames=int(video['nb_read_frames']), fps=video['r_frame_rate'],
+            seconds=float(video['duration']), audio_seconds=float(sound['duration']),
+            size=[video['width'], video['height']], lens_mm=[round(k[0], 3) for k in keys],
+            camera_z=[round(k[12], 3) for k in keys],
+            forward=all(a[8] &lt; b[8] for a, b in zip(keys, keys[1:])))</pre></div>
+</div></div>
+<div class="vcode-panel" data-vpanel="showcase" hidden><div class="vcode-grid">
+<div class="vcode-box"><div class="vcode-head"><b>生成端自检 · verify(c, path)</b><a href="../c2a/slides.py">c2a/slides.py</a></div><pre>with zipfile.ZipFile(path/'showcase.pptx') as deck:
+    names = deck.namelist()
+    slides = [p for p in names if p.startswith('ppt/slides/slide') and p.endswith('.xml')]
+    charts = [p for p in names if '/charts/chart' in p and p.endswith('.xml')]
+    require(len(slides) == c['pages'] and len(charts) == 1, 'page/chart count')
+    chart = ET.fromstring(deck.read(charts[0]))
+    values = [float(v.text) for v in chart.findall('.//{*}val//{*}pt/{*}v')]
+    keys = json.loads((ROOT/'outputs'/c['source']/f"{c['source']}.json").read_text())['camera']
+    require(values == [k[3] for k in keys], 'chart values')
+    require(values == workbook_values(deck), 'workbook data mismatch')
+    for slide in slides:
+        require(ET.fromstring(deck.read(slide)).find('.//{*}t') is not None, 'editable text')
+require(len(list(path.glob('page-*.png'))) == c['pages'], 'office render')</pre></div>
+<div class="vcode-box"><div class="vcode-head"><b>独立四层读取器 · showcase(path)</b><a href="../c2a/judges/native.py">c2a/judges/native.py</a></div><pre>with ZipFile(path/'showcase.pptx') as deck:
+    xml = ET.fromstring(deck.read('ppt/presentation.xml'))
+    count = len(xml.findall('.//{*}sldId'))
+    slides = [ET.fromstring(deck.read(f'ppt/slides/slide{i+1}.xml')) for i in range(count)]
+    text = [[t.text for t in s.findall('.//{*}sp//{*}t') if t.text] for s in slides]
+    return dict(package=deck.testzip() is None, pages=count, editable_text=all(text),
+                title=text[0][0], images=[len(s.findall('.//{*}pic')) for s in slides],
+                charts_on=[i+1 for i, s in enumerate(slides) if s.find('.//{*}chart') is not None],
+                pdf=(path/'showcase.pdf').read_bytes().startswith(b'%PDF-'),
+                **chart_data(deck))</pre></div>
+</div></div>
+<div class="vcode-panel" data-vpanel="trajectory" hidden><div class="vcode-grid">
+<div class="vcode-box"><div class="vcode-head"><b>生成端自检 · verify(c, path)</b><a href="../c2a/science.py">c2a/science.py</a></div><pre>a, b = (read(path/(name + '.csv')) for name in c['projects'])
+require(a.shape == b.shape == (c['frames'], 19), 'shape')
+require(np.isfinite(a).all() and np.isfinite(b).all(), 'finite')
+require(np.allclose(a[:, 1], np.arange(len(a)) / c['fps']), 'timing')
+require(np.ptp(a[:, 14]) &gt; 0 and np.ptp(a[:, 2]) &gt; 0, 'static camera')
+for t, x, y, z, tx, tz, roll, lens in keys:
+    row = a[round(t * (len(a) - 1))]
+    require(np.allclose(row[[6, 10, 14, 2]], [x, y, z, lens]), 'XYZ or lens mismatch')
+error = float(np.max(abs(a - b)))
+require(error &lt;= c['tolerance'], 'camera changed')
+require(len(ET.parse(path/'trajectory.svg').findall('.//{*}text')) &gt; 8, 'SVG labels')
+require((path/'trajectory.pdf').read_bytes().startswith(b'%PDF-'), 'PDF header')</pre></div>
+<div class="vcode-box"><div class="vcode-head"><b>独立四层读取器 · trajectory(path)</b><a href="../c2a/judges/native.py">c2a/judges/native.py</a></div><pre>a, ok = trace(path, 'flight')
+b, other = trace(path, 'tidal')
+labels = {e.text for e in ET.parse(path/'trajectory.svg').findall('.//{*}text')}
+expected = {'Height (scene units)', 'Time (s)', 'Focal length (mm)'}
+timeline = np.arange(len(a))
+return dict(rows=[len(a), len(b)], columns=a.shape[1],
+            matches_blends=ok and other,
+            matching_motion=bool(np.allclose(a, b, rtol=0, atol=1e-6)),
+            min_height=round(float(a[:, 14].min()), 3),
+            svg_labels=expected &lt;= labels,
+            pdf=(path/'trajectory.pdf').read_bytes().startswith(b'%PDF-'),
+            timing=bool(np.array_equal(a[:, 0], timeline + 1) and np.allclose(a[:, 1], timeline / 24)))</pre></div>
+</div></div>
+<div class="vcode-panel" data-vpanel="pavilion" hidden><div class="vcode-grid">
+<div class="vcode-box"><div class="vcode-head"><b>生成端自检 · verify(c, path)</b><a href="../c2a/architecture.py">c2a/architecture.py</a></div><pre>doc = ifc.open(str(path/'pavilion.ifc'))
+g = grid(c)
+require(g == json.loads((path/'grid.json').read_text()), 'grid source changed')
+require(doc.schema == 'IFC4' and len(doc.by_type('IfcBuildingStorey')) == 1, 'IFC structure')
+parts = geometry(doc)
+require(len(doc.by_type('IfcColumn')) == g['axes'] * 2, 'column count')
+require(len(doc.by_type('IfcMember')) == c['fins'], 'sunshade count')
+centers = sorted(tuple(np.mean(v, axis=0)[:2]) for name, v, f in parts if name == 'Pier')
+expected = [(i*g['pitch']/1000, s*g['span']/2000) for i in range(g['axes']) for s in [-1, 1]]
+require(np.allclose(centers, expected, atol=.0001), 'pier coordinates')
+require(len(parts) == len(list(components(c, g))), 'missing elements')</pre></div>
+<div class="vcode-box"><div class="vcode-head"><b>独立四层读取器 · pavilion(path)</b><a href="../c2a/judges/native.py">c2a/judges/native.py</a></div><pre>doc = ifcopenshell.open(str(path/'pavilion.ifc'))
+settings = geom.settings(); settings.set(settings.USE_WORLD_COORDS, True)
+boxes, solids = [], 0
+elements = doc.by_type('IfcElement')
+for obj in elements:
+    pts = np.asarray(geom.create_shape(settings, obj).geometry.verts).reshape(-1, 3)
+    solids += int((np.ptp(pts, axis=0) &gt; 0).all())
+    if obj.is_a('IfcColumn'):
+        boxes.append([*np.mean(pts, axis=0)[:2], np.ptp(pts[:, 2])])
+axes, rows, heights = (sorted(set(float(round(v, 4)) for v in col)) for col in zip(*boxes))
+return dict(schema=doc.schema, storeys=len(doc.by_type('IfcBuildingStorey')),
+            elements=len(elements), solid_count=solids, columns=len(boxes),
+            fins=len(doc.by_type('IfcMember')), axes_m=axes, rows_m=rows,
+            height_m=heights[0] if len(heights) == 1 else heights)</pre></div>
+</div></div>
+<div class="vcode-panel" data-vpanel="lantern" hidden><div class="vcode-grid">
+<div class="vcode-box"><div class="vcode-head"><b>生成端自检 · verify(c, path)</b><a href="../c2a/design.py">c2a/design.py</a></div><pre>bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.stl_import(filepath=str(path/'shade.stl'))
+obj = bpy.context.selected_objects[0]
+bm = bmesh.new(); bm.from_mesh(obj.data)
+require(all(e.is_manifold and e.is_contiguous for e in bm.edges), 'open or inverted edge')
+require(abs(obj.dimensions.z - c['height']) &lt; .01 and bm.calc_volume(signed=True) &gt; 0, 'bounds or orientation')
+require(abs(obj.dimensions.x - 2 * c['radius']) &lt; .1, 'diameter')
+bm.free()
+bpy.ops.wm.open_mainfile(filepath=str(path/'shade.blend'))
+require('Shade' in bpy.data.objects and len(bpy.data.objects['Shade'].data.materials) == 2, 'source')</pre></div>
+<div class="vcode-box"><div class="vcode-head"><b>独立四层读取器 · lantern(path)</b><a href="../c2a/judges/native.py">c2a/judges/native.py</a></div><pre>scene = open_scene(path/'shade.blend')
+obj = scene.objects['Shade']
+facts = dict(mesh=obj.type == 'MESH', materials=len(obj.data.materials))
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.stl_import(filepath=str(path/'shade.stl'))
+obj = bpy.context.selected_objects[0]
+mesh = bmesh.new(); mesh.from_mesh(obj.data)
+points = [tuple(v.co) for v in mesh.verts]
+facts.update(closed=all(e.is_manifold and e.is_contiguous for e in mesh.edges),
+             positive_volume=mesh.calc_volume(signed=True) &gt; 0,
+             diameter_mm=round(obj.dimensions.x, 1), height_mm=round(obj.dimensions.z, 2),
+             ribs=rib_count(points))  # 从 z=70 mm 水平剖面统计径向波峰数</pre></div>
+</div></div>
+<script>
+(()=>{
+ const tabs=[...document.querySelectorAll('.vcode-tabs button')];
+ const panels=[...document.querySelectorAll('.vcode-panel')];
+ tabs.forEach(btn=>btn.addEventListener('click',()=>{
+  const key=btn.dataset.vcode;
+  tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  panels.forEach(p=>p.hidden=p.dataset.vpanel!==key);
+ }));
+})();
+</script></section>
 <section id="research"><div class="eyebrow">05 / RESEARCH</div><h2>代码、CLI 与 GUI 的分工</h2>
 <p class="intro">当接口同时具备写入、状态读取与准确回读能力时，批量任务优先用代码执行。例如 144 帧相机矩阵可直接逐项作差，而手动逐帧查数既慢又难以复核。一次性任务需权衡接口开发成本；更精细的画面质量依然取决于造型、材质、灯光与迭代反馈。</p>
 <aside><b>耗时权衡公式：</b>在同一验收标准下，总耗时 = 初始适配时间 + 批次数 ×（执行 + 验证 + 返工）。当脚本可自动导出预览图时，视觉核对也能脱离界面操作；GUI Agent 应保留给仅图形界面开放的插件、交互弹窗与目标软件的最终显示复核。</aside>

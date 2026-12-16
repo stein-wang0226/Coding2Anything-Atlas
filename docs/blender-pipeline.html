@@ -44,6 +44,49 @@
   margin-top: 12px;
 }
 #slider { width: 100%; margin: 12px 0 6px; }
+.audit-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  margin: 14px 0 14px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.audit-tabs button {
+  padding: 8px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.audit-tabs button:hover { background: rgba(255, 255, 255, 0.72); color: var(--ink); border-color: transparent; }
+.audit-tabs button[aria-pressed="true"] { background: var(--hero-bg); color: #fff6da; border-color: var(--hero-bg); box-shadow: var(--shadow-sm); }
+.code-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.code-card[hidden] { display: none; }
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--surface-tint);
+  border-bottom: 1px solid var(--border);
+  font-size: 13.5px;
+}
+.code-card pre { margin: 0; border-radius: 0; font-size: 13px; line-height: 1.62; padding: 16px 18px; }
+@media (max-width: 700px) { .audit-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } }
 img { border-radius: var(--radius); aspect-ratio: 16/9; object-fit: cover; background: #0f252c; }
 svg { width: 100%; display: block; }
 @media (max-width: 860px) {
@@ -185,8 +228,64 @@ for i in range(144):
 <pre>ffmpeg -framerate 24 -i work/flight/%05d.png -i work/flight/score.wav \
   -af apad -t 6 -c:v libx264 -crf 16 -pix_fmt yuv420p \
   -movflags +faststart -c:a aac -b:a 192k work/flight/reencode.mp4</pre>
-<h3>Step 6 · 成片解码验收与可编辑工程保留</h3>
-<p><a href="../pipeline/verify.py">verify.py</a> 用 ffprobe 校验双流编码与帧数并完整解码；<a href="../pipeline/audit.py">audit.py</a> 筛查黑帧、连续重复与亮度突变。本片 144 帧全量可解码，相机行程 36.146 单位，三项异常均为 0。穿模与节奏美观度仍需回看 <a href="../outputs/flight/flight.jpg">12 帧抽样表</a> 与原片。</p></section>
+<h3 id="audit-code">Step 6 · 成片解码验收、异常审计与源码</h3>
+<p><a href="../pipeline/verify.py">verify.py</a> 用 ffprobe 校验双流编码与帧数并完整解码；<a href="../pipeline/audit.py">audit.py</a> 筛查黑帧、连续重复与亮度突变；<a href="../pipeline/motion.py">motion.py</a> 检验相机三维行程，防止“声明运镜却静止”。本片 144 帧全量可解码，相机行程 36.146 单位，三项异常均为 0；穿模与节奏美观度仍需回看 <a href="../outputs/flight/flight.jpg">12 帧抽样表</a> 与原片。</p>
+<div class="audit-tabs" role="group" aria-label="切换查看四项验收源码">
+<button type="button" data-acode="verify" aria-pressed="true">① 双流与解码 · verify.py</button>
+<button type="button" data-acode="audit" aria-pressed="false">② 黑帧与突变 · audit.py</button>
+<button type="button" data-acode="motion" aria-pressed="false">③ 相机行程 · motion.py</button>
+<button type="button" data-acode="film" aria-pressed="false">④ 工程关键帧 · c2a/film.py</button>
+</div>
+<div class="code-card" data-apanel="verify"><div class="code-head"><b>双流编码校验与全量解码（pipeline/verify.py）</b><a href="../pipeline/verify.py">查看完整文件</a></div><pre>def check(config, movie, write=True):
+    cmd = ['ffprobe', '-v', 'error', '-count_frames', '-show_streams', '-of', 'json', movie]
+    streams = json.loads(subprocess.check_output(cmd))['streams']
+    video, sound = streams
+    expected = round(config['seconds'] * config['fps'])
+    assert int(video['nb_read_frames']) == expected
+    assert (video['width'], video['height']) == (config['width'], config['height'])
+    assert video['r_frame_rate'] == f"{config['fps']}/1"
+    assert video['codec_name'] == 'h264' and sound['codec_name'] == 'aac'
+    for stream in streams:
+        assert abs(float(stream['duration']) - config['seconds']) &lt; .05
+    subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-i', movie, '-f', 'null', '-'], check=True)</pre></div>
+<div class="code-card" data-apanel="audit" hidden><div class="code-head"><b>160×90 灰度帧异常审计（pipeline/audit.py）</b><a href="../pipeline/audit.py">查看完整文件</a></div><pre>def measure(movie, expected):
+    cmd = ['ffmpeg', '-v', 'error', '-i', movie, '-vf', 'scale=160:90,format=gray',
+           '-f', 'rawvideo', '-pix_fmt', 'gray', '-']
+    frames = np.frombuffer(subprocess.check_output(cmd), dtype=np.uint8).reshape(-1, 90, 160)
+    if len(frames) != expected:
+        raise ValueError('Unexpected decoded frame count')
+    delta = np.abs(np.diff(frames.astype('int16'), axis=0)).mean(axis=(1, 2))
+    threshold = max(12., float(np.median(delta)) * 4)
+    return dict(decoded=len(frames), black_frames=np.where(frames.max(axis=(1, 2)) &lt; 6)[0].tolist(),
+                repeats=(np.where(delta == 0)[0] + 1).tolist(),
+                large_changes=(np.where(delta &gt; threshold)[0] + 1).tolist(),
+                change_threshold=round(threshold, 2), median_change=round(float(np.median(delta)), 2))</pre></div>
+<div class="code-card" data-apanel="motion" hidden><div class="code-head"><b>逐帧相机行程与静止拦截（pipeline/motion.py）</b><a href="../pipeline/motion.py">查看完整文件</a></div><pre>def inspect_motion(s):
+    cam = s.camera
+    coords = []
+    for frame in range(1, s.frame_end + 1):
+        s.frame_set(frame)
+        coords.append(cam.matrix_world.translation.copy())
+    steps = [(b - a).length for a, b in zip(coords, coords[1:])]
+    s.frame_set(1)
+    if max(steps, default=0) &lt; .0001:
+        raise ValueError('Expected camera travel, got a static shot')
+    return dict(frames=len(coords), travel=round(sum(steps), 3),
+                peak_step=round(max(steps), 3), projection=cam.data.type)</pre></div>
+<div class="code-card" data-apanel="film" hidden><div class="code-head"><b>重开 .blend 核对 5 组关键帧与代表帧（c2a/film.py）</b><a href="../c2a/film.py">查看完整文件</a></div><pre>def verify(c, path):
+    file, s = open_source(c)
+    cfg = json.loads(file.with_suffix('.json').read_text())
+    check(cfg, file.with_suffix('.mp4'), write=False)
+    require(s.frame_end == c['frames'] and 1 &lt;= c['frame'] &lt;= s.frame_end, 'duration')
+    require(inspect_motion(s) == json.loads((path/'motion.json').read_text()), 'motion')
+    for t, x, y, z, tx, tz, roll, lens in cfg['camera']:
+        s.frame_set(1 + round(t * (s.frame_end - 1)))
+        values = [*s.camera.location, s.camera.data.lens]
+        require(max(abs(a - b) for a, b in zip(values, [x, y, z, lens])) &lt; 1e-5, 'camera')
+    im = Image.open(path/'frame.png')
+    require(im.size == (cfg['width'], cfg['height']) and im.convert('L').getextrema()[1] &gt; 20, 'frame')
+    return dict(keyframes=len(cfg['camera']), frame=c['frame'], frames=s.frame_end, fps=cfg['fps'])</pre></div>
+</section>
 <section id="run"><div class="eyebrow">05 / REPLAY</div><h2>本机安全复现</h2>
 <p class="intro">本机环境已具备 Python 3.13、bpy 5.3.1、FFmpeg 与 ffprobe。以下命令在 macOS 中建立带时间戳的独立副本，避免覆盖已有工程与成片。</p>
 <pre>cd astra-blender
@@ -402,4 +501,11 @@ for(const n of [1,41,83,115,144]){
 slider.oninput=()=>seek(Number(slider.value)-1)
 v.ontimeupdate=()=>show(Math.min(143,Math.floor(v.currentTime*24)))
 show(0)
+const auditTabs=[...document.querySelectorAll('.audit-tabs button')]
+const auditPanels=[...document.querySelectorAll('.code-card[data-apanel]')]
+auditTabs.forEach(btn=>btn.onclick=()=>{
+ const key=btn.dataset.acode
+ auditTabs.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)))
+ auditPanels.forEach(p=>p.hidden=p.dataset.apanel!==key)
+})
 </script></body></html>
