@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Native Software 研究综述｜接口自由度、反馈与可验证编辑</title>
+<link rel="stylesheet" href="report.css">
+<style>
+p, li { max-width: 66ch; }
+.bar { display: grid; grid-template-columns: 168px 1fr 64px; align-items: center; gap: 14px; margin: 12px 0; font-size: 14.5px; }
+.bar i { height: 20px; background: #dde8e2; border-radius: 4px; overflow: hidden; }
+.bar i::before { display: block; content: ""; width: var(--w); height: 100%; background: var(--brand); }
+.bar:last-of-type i::before { background: repeating-linear-gradient(115deg, #a45120 0 6px, #d8965d 6px 10px); }
+.chart { background: var(--surface); padding: 20px 22px; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.chart b { font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
+.filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  font-size: 14px;
+  background: var(--surface-tint);
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--brand);
+  border-radius: var(--radius-sm);
+  margin-top: 18px;
+}
+.filters label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink); }
+.filters select, .filters input { max-width: 190px; }
+.filters output { font: 600 13.5px var(--font-mono); margin-left: auto; color: var(--brand-hover); }
+#matrix details{padding:0;background:white;border:1px solid #c6d4ce;border-radius:6px;margin:9px 0}
+#matrix summary{padding:12px 14px}#matrix summary em{display:inline-block;margin-left:20px;font-style:normal;font-weight:400;font-size:14px;color:#466260}
+#matrix details[open] summary{background:#133e42;color:white}#matrix details[open] summary em{color:#def1ed}
+#matrix table{table-layout:fixed;min-width:0;font-size:14px}#matrix th:first-child{width:20%}#matrix th:last-child{width:30%}
+#matrix td{overflow-wrap:anywhere}#matrix .sub{margin:9px 14px;max-width:none}
+#matrix td span,.key span{display:inline-block;border-radius:4px;font-weight:600;font-size:12px;padding:1px 6px;margin-right:6px;white-space:nowrap}
+.key{font-size:14px;line-height:2.3}.yes{background:#def2e7;color:#075442}.part{background:#ffedce;color:#7d4715}.no{background:#f7e4e0;color:#932d26}.unknown{background:#eee;color:#50565e}
+#matrix tr[hidden],#matrix details[hidden]{display:none}
+@media(max-width:740px){#matrix summary{display:block}#matrix summary em{display:block;margin-left:15px}#matrix td:not(:first-child)::before{content:attr(data-field);display:inline-block;min-width:70px;margin-right:5px;font-weight:600;color:#315a61}#matrix thead{display:none}#matrix table,#matrix tbody,#matrix tr:not([hidden]),#matrix td{display:block;width:100%}#matrix td{padding:8px 12px;border:none}#matrix td:first-child{background:#e5f0eb}#matrix td:last-child{padding-bottom:14px}}
+#matrix details[open] summary::before{color:white}#matrix td span{margin-top:0}
+.ladder {
+  display: grid;
+  grid-template-columns: minmax(160px, 27%) 1fr;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin: 14px 0 18px;
+  font-size: 15px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.ladder > * { padding: 11px 16px; border-bottom: 1px solid #e3eae6; }
+.ladder > :nth-last-child(-n+2) { border-bottom: 0; }
+.ladder b { background: var(--surface-tint); color: var(--brand-hover); font-weight: 600; }
+svg { width: 100%; display: block; font-family: inherit; }
+.diagram { min-width: 670px; }
+details.study h4 { font-size: 17px; margin: 22px 0 10px; color: var(--ink); }
+@media (max-width: 740px) {
+  .bar { grid-template-columns: 108px 1fr 50px; gap: 8px; font-size: 13px; }
+  .chart { padding: 14px; }
+  .ladder { grid-template-columns: 38% 1fr; font-size: 14px; }
+  .ladder > * { padding: 9px 10px; }
+  .filters label { flex-wrap:wrap; }
+}
+@media print {
+  .filters { display:none; }
+  #matrix table { font-size:9pt; }
+  #matrix details[hidden] { display:block; }
+  #matrix tr[hidden] { display:table-row; }
+}
+</style></head><body class="narrow">
+<div class="site-bar"><div class="wrap"><a class="site-brand" href="index.html">ASTRA BLENDER · C2A</a><div class="site-links" aria-label="站内报告切换"><a href="index.html">制作与评测手册</a><a href="acceptance.html">四层验收</a><a href="agent-native-software.html" aria-current="page">Agent Native 综述</a><a href="coding2anything.html">研究地图 · 71 文献</a><a href="blender-pipeline.html">Blender 工程拆解</a><a href="gallery.html">样片与画质实验</a></div></div></div>
+<header class="hero"><div class="wrap"><div class="eyebrow">ASTRA BLENDER · RESEARCH SURVEY · 2026.12.16</div>
+<h1>Agent Native Software<br>从软件接口到可验证的行动</h1>
+<p>让 Agent 批量渲染、创作新几何体、核对镜头或操作机器人，分别需要什么接口？本文从 Blender 的一条真实修订需求出发，横向核对 18 款软件与工具的能力覆盖，并追踪代码执行后的可验证结果。</p>
+<div class="hero-actions"><a class="primary" href="#decision">阅读核心结论 ↓</a><a href="#software">18 软件覆盖对照 ↓</a><a href="#cases">三类验收代码 ↓</a><a href="#embodied">具身真机证据 ↓</a></div></div></header>
+<nav class="toc" aria-label="本页目录"><div class="toc-inner"><span class="toc-label">目录</span><a href="#decision">核心结论</a><a href="#model">01 能力上限</a><a href="#bottleneck">02 瓶颈诊断</a><a href="#design">03 架构设计</a><a href="#gui">04 GUI 价值</a><a href="#implementation">05 项目落地</a><a href="#outlook">06 长期与具身</a><a href="#scope">来源（81）</a></div></nav>
+<main>
+<section id="decision"><div class="eyebrow">SUMMARY</div><h2>核心结论</h2>
+<p class="lead">围绕「给海岸拱廊加细节，但保持镜头与柱网不变」这类真实修订任务，单靠扩大模型能力或堆砌固定命令都不够，关键在于构建双层接口与独立验收闭环。</p>
+<div class="takeaways">
+<div class="takeaway"><div class="kicker">01 · 双层接口</div><h3>常见编辑语义化，新算法保留代码</h3><p>高频操作封装为带类型、可回读的语义命令以节省 Token；复杂几何与定制逻辑保留原生 SDK / Code 入口，避免能力被封装锁死。</p></div>
+<div class="takeaway"><div class="kicker">02 · 可验证编辑</div><h3>区分文件哈希、结构断言与画面审美</h3><p>优先从原生工程读回坐标、投影与尺寸等廉价强信号，再按需触发视觉预览；每条规则须明确受保护属性与未覆盖边界。</p></div>
+<div class="takeaway"><div class="kicker">03 · 人机协同</div><h3>GUI 负责意图指向与最终裁决</h3><p>创作者在图形界面圈选对象、指定帧段与把关审美；代码和独立验证器负责批量求值与回归保护；具身任务更须独立物理观测。</p></div>
+</div>
+<p class="sub">全文汇总 98 项外部研究、官方文档与工程案例，并结合本机 6 类交付物复验与 2 组漏检反例。外部论文数值引自原作者报告，拟议架构与对照实验已标明未执行。</p>
+</section>
+<section id="model"><div class="eyebrow">01 / CAPABILITY</div><h2>Code、CLI 与 GUI 的能力上限</h2>
+<p class="lead">在 Blender 里做一座有 1,000 个独立构件、能随音乐起伏的建筑。真正决定自由度的是，Agent 能否定义每个构件的运动规律，再把它写进可编辑的场景。</p>
+<div class="scroll"><table><thead><tr><th>维度</th><th>GUI · 仅操作控件</th><th>CLI · 仅固定参数</th><th>Code · Python + bpy</th></tr></thead><tbody>
+<tr><td>操作粒度</td><td>选择、面板、关键帧</td><td>文件、帧区间、渲染选项</td><td>对象、顶点、曲线、函数</td></tr>
+<tr><td>创作自由度</td><td>可搭程序化节点网络</td><td>受既有场景与命令限制</td><td>可定义音频到运动的新映射</td></tr>
+<tr><td>组合能力</td><td>依靠界面工作流和节点</td><td>批量组织命令和文件</td><td>循环、条件、库和求解器</td></tr>
+<tr><td>状态可观测性</td><td>视口和属性面板可见部分</td><td>退出码、日志与输出文件</td><td>直接读取场景数据与求值结果</td></tr>
+<tr><td>批量执行</td><td>逐项交互或借助实例与节点</td><td>适合整批渲染已有工程</td><td>批量创建、编辑和检查对象</td></tr>
+<tr><td>可复现性</td><td>依赖保存状态和交互记录</td><td>可记录参数和输入文件</td><td>可固定算法、输入、版本和种子</td></tr>
+<tr><td>自定义算法</td><td>受节点和可用工具约束</td><td>仅限命令已有行为</td><td>可自写几何与动画算法</td></tr>
+<tr><td>视觉反馈</td><td>直接看构图与材质</td><td>读取渲染输出</td><td>主动请求图像或数值检查</td></tr>
+<tr><td>Agent 成本</td><td>定位与重复交互多</td><td>已有命令命中时较省</td><td>开发调试有成本，可反复复用</td></tr>
+</tbody></table></div>
+<p>如果建筑已经建好，只需渲染第 83 帧，CLI 就足够。要按音频频段生成 1,000 条不同的动画曲线，脚本能把规则写一次再复用。设计师在 GUI 里搭建几何节点，也是在编程。<b>在命令行允许执行同一个 Python 脚本时，CLI 与 Code 可以达到相同的创作上限。</b></p>
+<h3>1.1　先看能否表达，再看花多少代价能做对</h3>
+<div class="ladder"><b>扩展计算引擎</b><span>新增求值器、几何算法或渲染能力</span><b>代码 + 原生 API</b><span>组合对象、数据和算法，写入工程</span><b>领域语言 / 节点</b><span>在已有算子内定义可复用规则</span><b>固定命令 / 工具</b><span>调用已经封装好的动作</span><b>控件操作</b><span>在界面给出的选项中选择</span></div>
+<p class="sub">这是按能否新增行为排列的示意。下层若能调用上层，边界会重叠。某些只能通过界面完成的专有操作，也可能让 GUI 覆盖更多任务。</p>
+<details class="study"><summary>为什么不能只给三个入口打一个总分？</summary>
+<p><b>理论上可达。</b>固定软件版本、权限、插件、初始状态和交付格式后，考察某接口允许的一切操作序列能抵达哪些状态。如果 A 能模拟 B 的每个操作，A 的可达集合就包含 B。要证明严格更大，还需要举出 B 无法抵达的状态。通用语言能计算任意复杂的变换，落到工程文件时仍受写入能力约束。</p>
+<p><b>预算内可用。</b>固定模型和预算，测量交付物满足任务要求的概率。完成同一目标，可能需要几十次选择与定位、一次带参数的命令，或者一段程序。减少决策次数常常有利，但把多个动作打包也会把错误延迟到末尾才暴露。</p>
+<div class="scroll"><table><thead><tr><th>分别固定什么</th><th>换一个入口会发生什么</th><th>应测什么</th></tr></thead><tbody>
+<tr><td>写入能力</td><td>固定命令仅可调拱门数量，原生代码还可定义新曲面。若 CLI 也能运行相同脚本，差异就缩小。</td><td>参考解能完成多少任务，缺少哪些原语</td></tr>
+<tr><td>动作表示</td><td>同一个“调整柱距”动作能用表单、命令、JSON 或函数表达。参数名、默认单位和报错仍会改变成功率。</td><td>选错动作、参数错误与恢复率</td></tr>
+<tr><td>可观测性</td><td>画面能显示遮挡，文件能给出物体身份。两个外观相同的柱子可能分别是实例和独立副本，后续联动完全不同。</td><td>关键状态能否区分、查询开销</td></tr>
+<tr><td>交付语义</td><td>截图、可编辑工程和可复现程序可以产生同一帧画面。后续修改能力差异很大。</td><td>重开、二次编辑、受保护属性与最终外观</td></tr>
+</tbody></table></div>
+<p class="sub">入口重叠的具体例子见 <a href="https://docs.blender.org/manual/en/3.6/advanced/command_line/arguments.html">Blender 3.6 命令行手册</a>中的 Python 选项。若 GUI 可进入脚本编辑器，它也能承载程序。实验中要逐项说明是否允许这样的跨接口调用。</p><details><summary>形式化定义与一个容易忽略的推论</summary>
+<p>令 s 为起点，A 为合法动作集，T 为执行环境，R(A,s) 为从 s 通过有限动作可达到的状态集合。目标 g 对应一组可接受状态 G。若 R 与 G 无交集，增加推理预算也无法成功。对固定任务分布、模型策略 π、观测 O 和预算 B，实际目标是最大化 P(s<sub>终</sub> ∈ G 且成本 ≤ B)。</p>
+<p>工程上测到的是验证器 V 的判断。除非 V 恰好刻画 G，否则“检查通过”与“用户满意”会分离。两个状态若对所有可用观测都相同，却要求相反的动作，模型无法仅靠这些观测可靠决策。新增一个能区分状态的查询，比多生成几份候选更直接。该推论依赖观测不可区分的前提。</p></details>
+</details>
+<h3 id="software">1.2　GUI 能做的事，CLI 和代码能覆盖多少？</h3>
+<p><b>18 个工具，54 个具体功能。</b>横向读同一行，就能看出哪些操作有现成命令，哪些得写代码，哪些还需要打开软件。例如 Blender 可以后台渲染相机画面，但要截取设计师当前旋转到的视角，就得访问那个视口。</p>
+<p>这里把 GUI 限定为现成控件，CLI 限定为列出的命令及内置参数，代码列注明具体 API、SDK 或脚本环境。CLI 只负责启动脚本时，能力归到代码列。对库和中间件，单独写明配套界面。</p>
+<p><b>以 GUI 可以直接完成的 36 项为基准。</b>其中 11 项能用代码直接完成，但 CLI 需要额外脚本或没有对应命令。另有 19 项即使写代码仍有条件或无法覆盖。下面是对示例的逐项归类，未做全菜单普查，也未对每个入口逐项运行测试。</p>
+<div class="scroll"><table><thead><tr><th>同一组 GUI 功能</th><th>直接</th><th>有条件</th><th>不覆盖</th><th>未确认</th></tr></thead><tbody>
+<tr><td>固定 CLI</td><td>8</td><td>10</td><td>15</td><td>3</td></tr>
+<tr><td>Code / API / SDK</td><td>17</td><td>16</td><td>3</td><td>0</td></tr>
+</tbody></table></div>
+<p class="sub">另 18 项包含配套界面、纯批处理和信息已丢失的例子，不计入上表。下方筛选器默认展示全部 54 项。选择“仅 GUI 直接支持的功能”即可复核上表。</p>
+<div class="key"><span class="yes">直接</span>入口原生支持　<span class="part">有条件</span>需脚本、宿主或部分支持　<span class="no">不覆盖</span>所列入口不能单独完成　<span class="unknown">未确认</span>证据不足</div>
+<div class="filters">
+<label>领域 <select id="domain"><option value="">全部领域</option><option>媒体设计</option><option>工程制图</option><option>办公协作</option><option>科学计算与具身</option></select></label>
+<label>功能差距 <select id="gap"><option value="">全部功能</option><option value="baseline">仅 GUI 直接支持的功能</option><option value="code">GUI 能做，CLI 需代码补齐</option><option value="host">GUI 能做，代码有条件或不覆盖</option><option value="miss">GUI 能做，代码不覆盖</option><option value="no">代码不覆盖（全部样例）</option><option value="all">三种入口都直接支持</option></select></label>
+<label>软件依据 <select id="status"><option value="">全部依据</option><option>实测</option><option>文档</option><option>受阻</option></select></label>
+<label>搜索 <input id="lookup" type="search" placeholder="如 PPTX、图层、重算"></label>
+<button type="button" id="expand">全部展开</button><button type="button" id="clearFilters">重置</button><output aria-live="polite" id="matches">18 个工具 · 54 项功能</output></div>
+<div id="matrix">
+<details data-group="媒体设计" data-status="实测" data-name="Blender" open>
+<summary>Blender<em>离线渲染能覆盖，活动视口需要界面</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="+"><td>渲染指定帧</td><td data-field="GUI"><span class="yes">直接</span>设帧后渲染</td><td data-field="CLI"><span class="yes">直接</span>-b 配合 -f</td><td data-field="Code / API / SDK"><span class="yes">直接</span>bpy 设置帧并渲染</td></tr>
+<tr data-cli="~" data-api="+" data-ui="+"><td>改网格、材质与关键帧</td><td data-field="GUI"><span class="yes">直接</span>编辑器逐项修改</td><td data-field="CLI"><span class="part">有条件</span>用 -P 运行脚本</td><td data-field="Code / API / SDK"><span class="yes">直接</span>bpy 直接写对象与曲线</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>截取用户当前视口</td><td data-field="GUI"><span class="yes">直接</span>视口渲染</td><td data-field="CLI"><span class="no">不覆盖</span>后台没有活动视口</td><td data-field="Code / API / SDK"><span class="part">有条件</span>render.opengl 需要对应视口上下文</td></tr>
+</tbody></table>
+<p class="sub"><b>实测范围</b>　bpy 5.3.1 回读两份工程。部分操作依赖窗口上下文。未测 Blender 可执行文件。</p><p class="sub"><a href="https://docs.blender.org/manual/en/5.1/advanced/command_line/arguments.html" aria-label="Blender 5.1 CLI">5.1 CLI</a> · <a href="https://docs.blender.org/api/5.2/info_quickstart.html" aria-label="Blender 5.2 API">5.2 API</a> · <a href="https://docs.blender.org/api/main/bpy.ops.render.html" aria-label="Blender 视口 API">视口 API</a> · <a href="https://docs.blender.org/manual/en/3.6/editors/3dview/viewport_render.html" aria-label="Blender 视口渲染">视口渲染</a></p></details>
+<details data-group="媒体设计" data-status="实测" data-name="FFmpeg / ffprobe">
+<summary>FFmpeg / ffprobe<em>视频处理覆盖广，播放器不等于剪辑工程</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="~"><td>查看和定位画面</td><td data-field="GUI"><span class="part">有条件</span>用配套 ffplay 播放</td><td data-field="CLI"><span class="yes">直接</span>ffmpeg 按时间抽帧</td><td data-field="Code / API / SDK"><span class="yes">直接</span>解码、定位和读取帧</td></tr>
+<tr data-cli="+" data-api="+" data-ui="−"><td>裁切、转码与合成</td><td data-field="GUI"><span class="no">不覆盖</span>ffplay 不提供成片编辑导出</td><td data-field="CLI"><span class="yes">直接</span>滤镜图与编码选项</td><td data-field="Code / API / SDK"><span class="yes">直接</span>libavfilter 与编解码库</td></tr>
+<tr data-cli="−" data-api="−" data-ui="−"><td>恢复源场景的摄像机对象</td><td data-field="GUI"><span class="no">不覆盖</span>播放器没有场景树</td><td data-field="CLI"><span class="no">不覆盖</span>成片未保留该对象</td><td data-field="Code / API / SDK"><span class="no">不覆盖</span>仅凭视频不能无损还原原工程</td></tr>
+</tbody></table>
+<p class="sub"><b>实测范围</b>　已有成片读出 1280 × 720、144 帧。媒体流里没有 Blender 场景对象。</p><p class="sub"><a href="https://www.ffmpeg.org/ffmpeg.html" aria-label="FFmpeg / ffprobe 命令">命令</a> · <a href="https://www.ffmpeg.org/documentation.html" aria-label="FFmpeg / ffprobe 库">库</a> · <a href="https://ffmpeg.org/ffplay.html" aria-label="FFmpeg / ffprobe 播放器">播放器</a></p></details>
+<details data-group="媒体设计" data-status="受阻" data-name="Inkscape">
+<summary>Inkscape<em>可导出和查询对象，交互拖动需转换成路径编辑</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="~" data-ui="+"><td>按对象导出 PNG</td><td data-field="GUI"><span class="yes">直接</span>选择对象后导出</td><td data-field="CLI"><span class="yes">直接</span>指定对象 ID 与导出格式</td><td data-field="Code / API / SDK"><span class="part">有条件</span>生成 SVG 再调用渲染器</td></tr>
+<tr data-cli="~" data-api="+" data-ui="+"><td>修改路径节点</td><td data-field="GUI"><span class="yes">直接</span>节点工具拖拽</td><td data-field="CLI"><span class="part">有条件</span>可用动作依版本，任意改点需脚本</td><td data-field="Code / API / SDK"><span class="yes">直接</span>inkex 修改 SVG 路径</td></tr>
+<tr data-cli="−" data-api="−" data-ui="+"><td>实时观察鼠标拖动轨迹</td><td data-field="GUI"><span class="yes">直接</span>画布实时反馈</td><td data-field="CLI"><span class="no">不覆盖</span>批处理没有当前手势</td><td data-field="Code / API / SDK"><span class="no">不覆盖</span>离线 inkex 不提供实时手势流</td></tr>
+</tbody></table>
+<p class="sub"><b>本机受阻</b>　本机启动脚本指向缺失的 1.4.3 程序，退出码 126。文档能力未在此机跑通。</p><p class="sub"><a href="https://wiki.inkscape.org/wiki/Using_the_Command_Line" aria-label="Inkscape CLI">CLI</a> · <a href="https://inkscape.gitlab.io/extensions/documentation/tutorial/creating-objects.html" aria-label="Inkscape 扩展">扩展</a></p></details>
+<details data-group="媒体设计" data-status="文档" data-name="Figma">
+<summary>Figma<em>读文件与写画布使用不同的接口</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="−" data-api="+" data-ui="+"><td>读取图层与节点</td><td data-field="GUI"><span class="yes">直接</span>图层面板</td><td data-field="CLI"><span class="no">不覆盖</span>Code Connect 仅做组件映射</td><td data-field="Code / API / SDK"><span class="yes">直接</span>REST 文件端点可读节点</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>新增矩形与文字</td><td data-field="GUI"><span class="yes">直接</span>设计画布</td><td data-field="CLI"><span class="no">不覆盖</span>Code Connect 不负责画布编辑</td><td data-field="Code / API / SDK"><span class="part">有条件</span>Plugin API 可写，REST 文件读取端点不能写</td></tr>
+<tr data-cli="+" data-api="~" data-ui="~"><td>发布组件与代码的映射</td><td data-field="GUI"><span class="part">有条件</span>需要配置组件与代码关系</td><td data-field="CLI"><span class="yes">直接</span>Code Connect 发布</td><td data-field="Code / API / SDK"><span class="part">有条件</span>通过对应工具链，不能由节点读取自动推导</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　组件代码映射、读取文件、写画布分属不同接口。须区分插件运行环境与访问权限。</p><p class="sub"><a href="https://developers.figma.com/docs/code-connect/quickstart-guide/" aria-label="Figma CLI">CLI</a> · <a href="https://developers.figma.com/docs/rest-api/file-endpoints/" aria-label="Figma REST">REST</a> · <a href="https://developers.figma.com/docs/plugins/api/figma/" aria-label="Figma 插件">插件</a> · <a href="https://developers.figma.com/docs/plugins/" aria-label="Figma 插件环境">插件环境</a></p></details>
+<details data-group="媒体设计" data-status="文档" data-name="Photoshop">
+<summary>Photoshop<em>图层可编程，未确认本地通用命令行</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="?" data-api="+" data-ui="+"><td>改图层属性</td><td data-field="GUI"><span class="yes">直接</span>图层面板</td><td data-field="CLI"><span class="unknown">未确认</span>未确认本地逐层命令</td><td data-field="Code / API / SDK"><span class="yes">直接</span>UXP 文档与图层对象</td></tr>
+<tr data-cli="?" data-api="~" data-ui="+"><td>调用面板中的编辑操作</td><td data-field="GUI"><span class="yes">直接</span>菜单和面板</td><td data-field="CLI"><span class="unknown">未确认</span>未确认统一入口</td><td data-field="Code / API / SDK"><span class="part">有条件</span>先查 UXP，部分操作需 batchPlay</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>由用户在弹窗中手调参数</td><td data-field="GUI"><span class="yes">直接</span>预览并确认</td><td data-field="CLI"><span class="no">不覆盖</span>无人值守过程不能代选偏好</td><td data-field="Code / API / SDK"><span class="part">有条件</span>可在宿主中请求交互，仍需人判断</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　桌面宿主与云服务分别核对。能调用云端操作不代表安装的插件可用。</p><p class="sub"><a href="https://developer.adobe.com/photoshop/uxp/scripting/" aria-label="Photoshop UXP">UXP</a> · <a href="https://developer.adobe.com/photoshop/photoshop-api-docs" aria-label="Photoshop 云端">云端</a> · <a href="https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/executeasmodal" aria-label="Photoshop 交互模式">交互模式</a></p></details>
+<details data-group="工程制图" data-status="文档" data-name="AutoCAD" open>
+<summary>AutoCAD<em>命令行可画图，脚本不能直接替用户操作任意对话框</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="+"><td>绘制线段与设定图层</td><td data-field="GUI"><span class="yes">直接</span>绘图工具与图层面板</td><td data-field="CLI"><span class="yes">直接</span>应用内 LINE、-LAYER</td><td data-field="Code / API / SDK"><span class="yes">直接</span>AutoLISP 或 ObjectARX</td></tr>
+<tr data-cli="~" data-api="+" data-ui="~"><td>按清单批量改图元</td><td data-field="GUI"><span class="part">有条件</span>重复选取和编辑</td><td data-field="CLI"><span class="part">有条件</span>启动 /b 执行预写脚本</td><td data-field="Code / API / SDK"><span class="yes">直接</span>AutoLISP 遍历并改属性</td></tr>
+<tr data-cli="~" data-api="~" data-ui="+"><td>操作图层对话框</td><td data-field="GUI"><span class="yes">直接</span>直接选择控件</td><td data-field="CLI"><span class="part">有条件</span>用 -LAYER 替代部分操作</td><td data-field="Code / API / SDK"><span class="part">有条件</span>改底层属性，不能推定所有对话框均有等价调用</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　参考 2026 平台表。Mac、Windows、LT 的能力不同。这里未启动 AutoCAD。</p><p class="sub"><a href="https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Customization/files/GUID-8675B657-8C15-4594-BDFB-644B66BD02D7.htm" aria-label="AutoCAD 启动脚本">启动脚本</a> · <a href="https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Customization/files/GUID-E6429154-36DF-4D84-8ABC-9FCA15B66158.htm" aria-label="AutoCAD 接口表">接口表</a> · <a href="https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-MAC-Core/files/GUID-4E7B8F05-5F36-4472-8B7D-276094844C3B.htm" aria-label="AutoCAD 命令与对话框">命令与对话框</a></p></details>
+<details data-group="工程制图" data-status="文档" data-name="FreeCAD">
+<summary>FreeCAD<em>文档可在后台重算，当前视图依赖图形宿主</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="~" data-api="+" data-ui="+"><td>修改参数后重算</td><td data-field="GUI"><span class="yes">直接</span>属性面板</td><td data-field="CLI"><span class="part">有条件</span>控制台执行 Python</td><td data-field="Code / API / SDK"><span class="yes">直接</span>修改对象属性并 recompute</td></tr>
+<tr data-cli="~" data-api="+" data-ui="+"><td>保存修改后的文档</td><td data-field="GUI"><span class="yes">直接</span>文件菜单</td><td data-field="CLI"><span class="part">有条件</span>运行文档脚本</td><td data-field="Code / API / SDK"><span class="yes">直接</span>文档保存接口</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>操纵用户当前三维视图</td><td data-field="GUI"><span class="yes">直接</span>旋转、缩放和选择</td><td data-field="CLI"><span class="no">不覆盖</span>纯无界面环境无活动视图</td><td data-field="Code / API / SDK"><span class="part">有条件</span>使用 FreeCADGui 且存在图形会话</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　无窗口时不能依赖 GUI 选择和视图操作。需确认目标工作台能否独立执行。</p><p class="sub"><a href="https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/Headless_FreeCAD.md" aria-label="FreeCAD 控制台">控制台</a> · <a href="https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/FreeCAD_Scripting_Basics.md" aria-label="FreeCAD Python">Python</a></p></details>
+<details data-group="工程制图" data-status="文档" data-name="OpenSCAD">
+<summary>OpenSCAD<em>命令可重建网格，网格无法逆推出全部设计意图</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="~"><td>覆盖模型参数</td><td data-field="GUI"><span class="part">有条件</span>已暴露的 Customizer 参数</td><td data-field="CLI"><span class="yes">直接</span>-D 指定变量</td><td data-field="Code / API / SDK"><span class="yes">直接</span>SCAD 变量、模块与循环</td></tr>
+<tr data-cli="+" data-api="~" data-ui="+"><td>导出 STL</td><td data-field="GUI"><span class="yes">直接</span>渲染并导出</td><td data-field="CLI"><span class="yes">直接</span>-o 指定文件</td><td data-field="Code / API / SDK"><span class="part">有条件</span>源程序交给 OpenSCAD 求值</td></tr>
+<tr data-cli="−" data-api="−" data-ui="−"><td>从 STL 恢复原参数树</td><td data-field="GUI"><span class="no">不覆盖</span>网格未含源代码</td><td data-field="CLI"><span class="no">不覆盖</span>转换不恢复历史</td><td data-field="Code / API / SDK"><span class="no">不覆盖</span>只能拟合或重建，不能保证原始参数</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　CLI 本身可驱动模型求值。只拿到最终网格，不能据此还原源程序的参数关系。</p><p class="sub"><a href="https://files.openscad.org/documentation/manual/Using_OpenSCAD_in_a_command_line_environment.html" aria-label="OpenSCAD 手册">手册</a> · <a href="https://files.openscad.org/documentation/manual/OpenSCAD_User_Manual.pdf#page=22" aria-label="OpenSCAD 界面">界面</a></p></details>
+<details data-group="工程制图" data-status="实测" data-name="ezdxf">
+<summary>ezdxf<em>库可编辑 DXF，随附查看器只承担查看工作</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="~"><td>查看实体与结构</td><td data-field="GUI"><span class="part">有条件</span>可选 Qt 浏览器</td><td data-field="CLI"><span class="yes">直接</span>info、browse</td><td data-field="Code / API / SDK"><span class="yes">直接</span>Python 枚举实体</td></tr>
+<tr data-cli="~" data-api="+" data-ui="−"><td>改柱宽并写回 DXF</td><td data-field="GUI"><span class="no">不覆盖</span>随附查看器非 CAD 编辑器</td><td data-field="CLI"><span class="part">有条件</span>需写 Python</td><td data-field="Code / API / SDK"><span class="yes">直接</span>修改多段线顶点并保存</td></tr>
+<tr data-cli="−" data-api="+" data-ui="~"><td>检查八根柱的中心</td><td data-field="GUI"><span class="part">有条件</span>可查看，需逐项测算</td><td data-field="CLI"><span class="no">不覆盖</span>audit 不包含项目柱网规则</td><td data-field="Code / API / SDK"><span class="yes">直接</span>读取顶点并计算坐标</td></tr>
+</tbody></table>
+<p class="sub"><b>实测范围</b>　info 识别 R2010。适配器另验 8 根柱、两项尺寸。没有使用 DWG 引擎。</p><p class="sub"><a href="https://ezdxf.readthedocs.io/en/stable/launcher.html" aria-label="ezdxf CLI">CLI</a> · <a href="https://ezdxf.readthedocs.io/en/stable/" aria-label="ezdxf 库">库</a></p></details>
+<details data-group="工程制图" data-status="实测" data-name="IfcOpenShell">
+<summary>IfcOpenShell<em>几何转换与 BIM 语义编辑是两项能力</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="−" data-api="+" data-ui="~"><td>查看和编辑构件属性</td><td data-field="GUI"><span class="part">有条件</span>借助 Bonsai 图形宿主</td><td data-field="CLI"><span class="no">不覆盖</span>IfcConvert 是转换工具</td><td data-field="Code / API / SDK"><span class="yes">直接</span>Python 读写 IFC 实体</td></tr>
+<tr data-cli="+" data-api="+" data-ui="~"><td>生成可查看的几何</td><td data-field="GUI"><span class="part">有条件</span>Bonsai 显示 IFC 构件</td><td data-field="CLI"><span class="yes">直接</span>IfcConvert 导出 GLB</td><td data-field="Code / API / SDK"><span class="yes">直接</span>geom 模块生成网格</td></tr>
+<tr data-cli="−" data-api="+" data-ui="~"><td>核对 IFC 柱数与位置</td><td data-field="GUI"><span class="part">有条件</span>按对象检查</td><td data-field="CLI"><span class="no">不覆盖</span>仅转换无法验收柱网要求</td><td data-field="Code / API / SDK"><span class="yes">直接</span>按类型查询并对照世界坐标</td></tr>
+</tbody></table>
+<p class="sub"><b>实测范围</b>　项目以 Python 回读 IFC4 的 62 个构件并核对柱心，未调用 IfcConvert。</p><p class="sub"><a href="https://docs.ifcopenshell.org/ifcconvert/usage.html" aria-label="IfcOpenShell 转换">转换</a> · <a href="https://docs.ifcopenshell.org/ifcopenshell-python/hello_world.html" aria-label="IfcOpenShell Python">Python</a> · <a href="https://docs.bonsaibim.org/guides/authoring/understanding_ifc/working_with_representations.html" aria-label="IfcOpenShell Bonsai">Bonsai</a></p></details>
+<details data-group="工程制图" data-status="文档" data-name="KiCad">
+<summary>KiCad<em>可批量验规则，IPC 插件的编辑范围受版本限制</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="~" data-ui="+"><td>运行原理图 ERC 与 PCB DRC</td><td data-field="GUI"><span class="yes">直接</span>编辑器规则检查</td><td data-field="CLI"><span class="yes">直接</span>sch erc 与 pcb drc</td><td data-field="Code / API / SDK"><span class="part">有条件</span>代码可调用 CLI，勿假定 IPC 等价</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>编辑 PCB 对象</td><td data-field="GUI"><span class="yes">直接</span>PCB 编辑器</td><td data-field="CLI"><span class="no">不覆盖</span>固定检查与出图命令不负责布局编辑</td><td data-field="Code / API / SDK"><span class="part">有条件</span>9 / 10 的 IPC 需运行 GUI，11 加入后台模式</td></tr>
+<tr data-cli="−" data-api="−" data-ui="+"><td>编辑原理图中的对象</td><td data-field="GUI"><span class="yes">直接</span>用户可手工改图</td><td data-field="CLI"><span class="no">不覆盖</span>ERC 不会代为修图</td><td data-field="Code / API / SDK"><span class="no">不覆盖</span>9 / 10 的 IPC 插件仅支持 PCB，11 增加原理图支持</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　10.0 CLI 与 IPC 支持范围分开看。规则检查通过仍需核对设计要求与网络连接。</p><p class="sub"><a href="https://docs.kicad.org/10.0/en/cli/cli.html" aria-label="KiCad CLI">CLI</a> · <a href="https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/" aria-label="KiCad IPC">IPC</a> · <a href="https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/for-addon-developers/" aria-label="KiCad 版本限制">版本限制</a></p></details>
+<details data-group="办公协作" data-status="实测" data-name="PowerPoint / PPTX" open>
+<summary>PowerPoint / PPTX<em>能改文件不代表能在后台复现放映效果</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="~" data-api="~" data-ui="+"><td>放映已有演示</td><td data-field="GUI"><span class="yes">直接</span>从头播放</td><td data-field="CLI"><span class="part">有条件</span>Windows /S 启动图形放映</td><td data-field="Code / API / SDK"><span class="part">有条件</span>VBA Run 需要宿主，文件 SDK 不放映</td></tr>
+<tr data-cli="−" data-api="+" data-ui="+"><td>新增幻灯片、形状和文字</td><td data-field="GUI"><span class="yes">直接</span>插入与编辑</td><td data-field="CLI"><span class="no">不覆盖</span>启动开关没有对象编辑命令</td><td data-field="Code / API / SDK"><span class="yes">直接</span>VBA 或 Open XML SDK</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>核实图表数据并检查显示</td><td data-field="GUI"><span class="yes">直接</span>可编辑数据并看图</td><td data-field="CLI"><span class="no">不覆盖</span>启动开关不提供数据断言</td><td data-field="Code / API / SDK"><span class="part">有条件</span>解包可核数值，显示效果另需渲染</td></tr>
+</tbody></table>
+<p class="sub"><b>实测范围</b>　本项目用 Artifact Tool 写文件，Python 解包读图表，LibreOffice 转档。未测 VBA 或微软 SDK。</p><p class="sub"><a href="https://support.microsoft.com/en-us/office/lifecycle/command-line-switches-for-microsoft-office-products" aria-label="PowerPoint / PPTX 启动">启动</a> · <a href="https://learn.microsoft.com/en-us/office/vba/api/powerpoint.shapes.addshape" aria-label="PowerPoint / PPTX VBA">VBA</a> · <a href="https://learn.microsoft.com/en-us/office/open-xml/presentation/how-to-insert-a-new-slide-into-a-presentation" aria-label="PowerPoint / PPTX SDK">SDK</a> · <a href="https://learn.microsoft.com/en-us/office/vba/api/powerpoint.slideshowsettings.run" aria-label="PowerPoint / PPTX 放映">放映</a></p></details>
+<details data-group="办公协作" data-status="文档" data-name="Excel / XLSX">
+<summary>Excel / XLSX<em>写入公式与执行 Excel 重算分属不同能力</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="−" data-api="+" data-ui="+"><td>修改单元格与公式</td><td data-field="GUI"><span class="yes">直接</span>直接编辑</td><td data-field="CLI"><span class="no">不覆盖</span>启动开关不提供逐格写入</td><td data-field="Code / API / SDK"><span class="yes">直接</span>Office Scripts 或 Open XML SDK</td></tr>
+<tr data-cli="?" data-api="~" data-ui="+"><td>用 Excel 引擎重算</td><td data-field="GUI"><span class="yes">直接</span>公式菜单重新计算</td><td data-field="CLI"><span class="unknown">未确认</span>未确认独立的启动重算开关</td><td data-field="Code / API / SDK"><span class="part">有条件</span>Office Scripts 可算，Open XML SDK 不可算</td></tr>
+<tr data-cli="−" data-api="~" data-ui="~"><td>监听工作簿事件</td><td data-field="GUI"><span class="part">有条件</span>需挂接脚本或加载项</td><td data-field="CLI"><span class="no">不覆盖</span>固定启动参数不常驻监听</td><td data-field="Code / API / SDK"><span class="part">有条件</span>Office Add-in 可监听，Office Scripts 不支持</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　读取内嵌工作表数值不验证 Excel 引擎重算、宏或图表联动。</p><p class="sub"><a href="https://support.microsoft.com/en-us/office/lifecycle/command-line-switches-for-microsoft-office-products" aria-label="Excel / XLSX 启动">启动</a> · <a href="https://learn.microsoft.com/en-us/office/dev/scripts/develop/scripting-fundamentals" aria-label="Excel / XLSX 脚本">脚本</a> · <a href="https://learn.microsoft.com/en-us/office/open-xml/spreadsheet/how-to-insert-text-into-a-cell-in-a-spreadsheet" aria-label="Excel / XLSX SDK">SDK</a> · <a href="https://learn.microsoft.com/en-us/office/open-xml/open-xml-sdk-design-considerations" aria-label="Excel / XLSX 文件 SDK 边界">文件 SDK 边界</a> · <a href="https://learn.microsoft.com/hr-hr/office/dev/scripts/resources/add-ins-differences" aria-label="Excel / XLSX 事件限制">事件限制</a> · <a href="https://learn.microsoft.com/en-us/javascript/api/office-scripts/excelscript/excelscript.application?view=office-scripts" aria-label="Excel / XLSX 重算">重算</a></p></details>
+<details data-group="办公协作" data-status="实测" data-name="LibreOffice">
+<summary>LibreOffice<em>批量转档直接可用，改对象需 UNO</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="+"><td>将演示导出为 PDF</td><td data-field="GUI"><span class="yes">直接</span>导出菜单</td><td data-field="CLI"><span class="yes">直接</span>--headless --convert-to</td><td data-field="Code / API / SDK"><span class="yes">直接</span>UNO 保存与导出</td></tr>
+<tr data-cli="−" data-api="+" data-ui="+"><td>编辑幻灯片形状</td><td data-field="GUI"><span class="yes">直接</span>绘图和属性工具</td><td data-field="CLI"><span class="no">不覆盖</span>转换开关不能逐对象修改</td><td data-field="Code / API / SDK"><span class="yes">直接</span>UNO 操作绘图页和形状</td></tr>
+<tr data-cli="~" data-api="~" data-ui="+"><td>现场放映与预览</td><td data-field="GUI"><span class="yes">直接</span>启动放映</td><td data-field="CLI"><span class="part">有条件</span>可启动宿主，纯后台无交互画面</td><td data-field="Code / API / SDK"><span class="part">有条件</span>XPresentation 在图形会话中放映</td></tr>
+</tbody></table>
+<p class="sub"><b>实测范围</b>　本机 26.2.4.2 成功将案例 PPTX 转为 PDF。未测 UNO，也未证明与 PowerPoint 排版相同。</p><p class="sub"><a href="https://help.libreoffice.org/latest/en-GB/text/shared/guide/start_parameters.html" aria-label="LibreOffice CLI">CLI</a> · <a href="https://api.libreoffice.org/examples/examples.html" aria-label="LibreOffice SDK">SDK</a> · <a href="https://api.libreoffice.org/docs/idl/ref/XPresentation_8idl_source.html" aria-label="LibreOffice 放映">放映</a></p></details>
+<details data-group="办公协作" data-status="文档" data-name="Google Slides">
+<summary>Google Slides<em>命令和 API 可共享服务端操作，舞台交互另算</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="+"><td>新增形状和写文字</td><td data-field="GUI"><span class="yes">直接</span>编辑页面</td><td data-field="CLI"><span class="yes">直接</span>gws 调用 batchUpdate</td><td data-field="Code / API / SDK"><span class="yes">直接</span>Slides API 批量更新</td></tr>
+<tr data-cli="~" data-api="+" data-ui="+"><td>取得单页预览</td><td data-field="GUI"><span class="yes">直接</span>在编辑器中查看</td><td data-field="CLI"><span class="part">有条件</span>通过 gws 转调页面端点</td><td data-field="Code / API / SDK"><span class="yes">直接</span>pages.getThumbnail</td></tr>
+<tr data-cli="−" data-api="−" data-ui="+"><td>在浏览器中现场演讲</td><td data-field="GUI"><span class="yes">直接</span>演示模式</td><td data-field="CLI"><span class="no">不覆盖</span>gws 数据请求不操控浏览器</td><td data-field="Code / API / SDK"><span class="no">不覆盖</span>Slides REST 不直接操控浏览器放映</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　共享同一服务端操作时能力高度重叠。需文档授权。gws 与官方 API 分开标识。</p><p class="sub"><a href="https://github.com/googleworkspace/cli/blob/main/skills/gws-slides/SKILL.md" aria-label="Google Slides 社区 CLI">社区 CLI</a> · <a href="https://developers.google.com/workspace/slides/api/guides/add-shape" aria-label="Google Slides API">API</a> · <a href="https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/getThumbnail" aria-label="Google Slides 缩略图">缩略图</a></p></details>
+<details data-group="科学计算与具身" data-status="文档" data-name="QGIS">
+<summary>QGIS<em>数据处理可批量执行，交互地图需画布</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="+"><td>运行地理处理算法</td><td data-field="GUI"><span class="yes">直接</span>处理工具箱</td><td data-field="CLI"><span class="yes">直接</span>qgis_process run</td><td data-field="Code / API / SDK"><span class="yes">直接</span>PyQGIS 调用处理框架</td></tr>
+<tr data-cli="~" data-api="+" data-ui="+"><td>编辑指定要素的属性</td><td data-field="GUI"><span class="yes">直接</span>属性表编辑</td><td data-field="CLI"><span class="part">有条件</span>需匹配算法或运行脚本</td><td data-field="Code / API / SDK"><span class="yes">直接</span>图层编辑接口</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>地图画布上实时点选</td><td data-field="GUI"><span class="yes">直接</span>交互选择工具</td><td data-field="CLI"><span class="no">不覆盖</span>后台算法没有活动画布</td><td data-field="Code / API / SDK"><span class="part">有条件</span>QgsMapCanvas 需 Qt 图形上下文</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　覆盖取决于提供算法的组件和插件。图层数据正确还需另验地图标注与版式。</p><p class="sub"><a href="https://docs.qgis.org/testing/en/docs/user_manual/processing/standalone.html?highlight=qgis_process" aria-label="QGIS CLI">CLI</a> · <a href="https://docs.qgis.org/4.4/en/docs/pyqgis_developer_cookbook/vector.html" aria-label="QGIS PyQGIS">PyQGIS</a> · <a href="https://docs.qgis.org/3.44/en/docs/pyqgis_developer_cookbook/canvas.html" aria-label="QGIS 画布">画布</a></p></details>
+<details data-group="科学计算与具身" data-status="文档" data-name="MATLAB">
+<summary>MATLAB<em>批处理可以算，不能等人填交互弹窗</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="~" data-api="+" data-ui="+"><td>计算矩阵与运行函数</td><td data-field="GUI"><span class="yes">直接</span>桌面运行脚本</td><td data-field="CLI"><span class="part">有条件</span>-batch 执行表达式</td><td data-field="Code / API / SDK"><span class="yes">直接</span>MATLAB 语言或 Python Engine</td></tr>
+<tr data-cli="~" data-api="+" data-ui="~"><td>扫描一组模型参数</td><td data-field="GUI"><span class="part">有条件</span>逐次输入或用脚本</td><td data-field="CLI"><span class="part">有条件</span>-batch 调计算脚本</td><td data-field="Code / API / SDK"><span class="yes">直接</span>程序循环和参数搜索</td></tr>
+<tr data-cli="−" data-api="~" data-ui="+"><td>等待用户填写对话框</td><td data-field="GUI"><span class="yes">直接</span>交互会话</td><td data-field="CLI"><span class="no">不覆盖</span>普通 -batch 遇到必需输入会报错</td><td data-field="Code / API / SDK"><span class="part">有条件</span>需交互宿主或改成显式参数</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　脚本入口与引擎调用可共享算法。是否能运行还取决于运行环境、工具箱和许可。</p><p class="sub"><a href="https://www.mathworks.com/help/matlab/ref/matlabmacos.html" aria-label="MATLAB 批处理">批处理</a> · <a href="https://www.mathworks.com/help/matlab/matlab-engine-for-python.html" aria-label="MATLAB Engine">Engine</a></p></details>
+<details data-group="科学计算与具身" data-status="文档" data-name="ROS 2">
+<summary>ROS 2<em>可读通信状态，不能仅靠消息确认物理成功</em></summary>
+<table><thead><tr><th>同一个需求</th><th>GUI · 直接操作</th><th>CLI · 固定命令</th><th>Code / API / SDK</th></tr></thead><tbody>
+<tr data-cli="+" data-api="+" data-ui="~"><td>检查节点和话题</td><td data-field="GUI"><span class="part">有条件</span>rqt_graph 显示关系</td><td data-field="CLI"><span class="yes">直接</span>ros2 node / topic list</td><td data-field="Code / API / SDK"><span class="yes">直接</span>客户端库查询通信图</td></tr>
+<tr data-cli="~" data-api="+" data-ui="~"><td>持续处理传感器反馈</td><td data-field="GUI"><span class="part">有条件</span>界面可监看，处理依赖节点</td><td data-field="CLI"><span class="part">有条件</span>可查看或启动已有节点</td><td data-field="Code / API / SDK"><span class="yes">直接</span>rclpy、rclcpp 编写回调</td></tr>
+<tr data-cli="−" data-api="~" data-ui="~"><td>确认杯子确实套好</td><td data-field="GUI"><span class="part">有条件</span>看画面，遮挡时仍不确定</td><td data-field="CLI"><span class="no">不覆盖</span>动作返回码不足以证明</td><td data-field="Code / API / SDK"><span class="part">有条件</span>需独立测量和判据，客户端库本身不验证</td></tr>
+</tbody></table>
+<p class="sub"><b>文档核对</b>　中间件只提供通信能力。具体技能取决于机器人驱动与控制器，物理结果须另验。</p><p class="sub"><a href="https://github.com/ros2/ros2cli" aria-label="ROS 2 CLI">CLI</a> · <a href="https://github.com/ros2/rclpy" aria-label="ROS 2 Python">Python</a> · <a href="https://github.com/ros2/rclcpp" aria-label="ROS 2 C++">C++</a> · <a href="https://github.com/ros-visualization/rqt_graph" aria-label="ROS 2 rqt_graph">rqt_graph</a></p></details>
+</div>
+<p class="sub">默认展开 Blender、AutoCAD 和 PowerPoint，点其他软件名可展开。每组下方标明本地实测或文档范围，实测只涵盖点名的操作。表中为判别接口差距而选取的示例，未穷举产品菜单，不能把示例占比换算成全软件覆盖率。具体能力受版本、平台与权限限制。</p>
+<details><summary>三个容易误读的例子与本次 CLI 复核</summary>
+<p><b>Blender 和 MATLAB</b> 都能从命令行执行脚本。要比较表达能力就得注明是否允许脚本。<b>PowerPoint 和 LibreOffice</b> 可以处理同一份文件，转档通过不能代替在目标宿主里检查版式。<b>AutoCAD 和 ezdxf</b> 面向同一类设计需求，本项目只用后者处理 DXF，不能据此声称验证了 AutoCAD 或 DWG。</p>
+<pre>work/dxf-env/bin/ezdxf info artifacts/arcade/arcade.dxf
+ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=width,height,nb_read_frames outputs/flight/flight.mp4</pre>
+<p>前者返回 R2010 / AC1024，后者返回宽 1280、高 720、帧数 144。另在临时目录用 LibreOffice 独立配置转换 showcase.pptx，生成 349,124 字节 PDF，未替换交付物。Inkscape 的版本查询和导出在启动阶段即失败，不能把它记为 SVG 内容错误。</p></details>
+<h3 id="evidence">1.3　实际完成率会按这张表排序吗？</h3>
+<p><b>不会稳定排序。</b>在 <a href="https://arxiv.org/html/2606.24551v1">440 道桌面题</a>上，最佳 GUI 系统通过 59.1%，原始 CLI 系统最高 48.2%。同一 CLI 参考判据补齐命令后达到 69.3%，该条件接触了验证器，不能预测未知任务。<a href="https://arxiv.org/html/2608.06370v1">BFCL 子集</a>中，14 种模型有 11 种使用代码调用时持平或更好，另 3 种下降。</p>
+<p><a href="https://arxiv.org/html/2610.15765v1">ANIS</a> 给出了更接近本项目的证据。DeepSeek V4 Flash 在八款软件上使用目标级命令后，平均每题 Token 从 84.4K 降至 21.2K，总体成功率从 68.5% 升至 74.5%。但 Blender 子集从 54.3% 降至 51.4%。<b>常见操作值得封装，复杂建模仍应保留原生 API。</b></p>
+<details class="study"><summary>查看三组对照的原始分项、反例与比较限制</summary>
+<h4>GUI 与 CLI 的差距会随命令覆盖率翻转</h4>
+<p><a href="https://arxiv.org/html/2606.24551v1">GUI vs. CLI，表 1–2</a>在 18 个桌面应用的 440 题上匹配目标、初态和终态验证器。研究限制了可用动作，CLI 使用指定技能，GUI 依赖屏幕。下图对比各自最佳系统，并单列事后补齐的诊断条件。</p>
+<figure class="chart">
+<div class="bar"><span>GUI · GPT-5.4</span><i style="--w:59.1%"></i><b>59.1%</b></div>
+<div class="bar"><span>CLI · Codex GPT-5.5</span><i style="--w:48.2%"></i><b>48.2%</b></div>
+<div class="bar"><span>同一 CLI · 事后补齐</span><i style="--w:69.3%"></i><b>69.3%</b></div>
+<figcaption>图 1　全题通过率，横轴从 0 到 100%。前两行的模型和执行框架不同。斜纹行使用验证器信息修补技能，同一 CLI 上升 21.1 个百分点，只能估计这批题上可恢复的损失。它没有测量面对未知任务时的泛化能力。</figcaption></figure>
+<p>细看任务类别，原始 CLI 在 CAD 与 3D 上为 67.3%，GUI 为 46.9%，电子表格上则分别为 47.2% 和 61.1%。作者对每种方式各抽取 80 条失败轨迹，CLI 的主要失败中 93.8% 被归到技能覆盖与接口约定缺口。这是对特定失败样本的人工单标签归因，不能解释成“软件导致全部任务中 93.8% 的错误”。</p>
+<p><b>工程含义。</b>在接入 <a href="https://arxiv.org/abs/2606.03854">CLI-Anything</a> 这类既有软件封装前，先用独立参考解检查它是否覆盖本项目的读、写、保存和导出。对缺口同时记录“底层完全做不到”和“封装没有暴露”两类原因。</p>
+<h4>代码擅长组合，模型未必善用这种自由</h4>
+<p><a href="https://arxiv.org/abs/2402.01030">CodeAct</a> 把 Python 程序作为动作，将循环、条件、局部变量和工具调用放入同一执行环境，在 17 个模型上研究这一选择。对于“逐帧查找被遮挡最严重的三个镜头”，程序可以只返回三条命中记录。收益来自把循环和聚合交给运行时，单次请求也可能隐藏大量计算。</p>
+<figure><div class="scroll"><table><thead><tr><th>模型</th><th>JSON 调用</th><th>Python 调用</th><th>差值 · 百分点</th></tr></thead><tbody>
+<tr><td>GPT-4o</td><td>81.9%</td><td>55.0%</td><td>−26.9</td></tr>
+<tr><td>Claude Opus 4.8</td><td>84.8%</td><td>84.8%</td><td>0.0</td></tr>
+<tr><td>GPT-5.6-Terra</td><td>73.5%</td><td>84.1%</td><td>+10.6</td></tr></tbody></table></div>
+<figcaption>表 1　<a href="https://arxiv.org/html/2608.06370v1">The Bitter Lesson of Tool Calling，表 2</a>。BFCL v4 的 309 条子集，同一条目所需调用和参数须全部正确。14 个模型中 11 个持平或更好，这里选下降、持平、提升各一例。该指标不包含 3D 作品质量。</figcaption></figure>
+<p>与之相呼应，<a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/5a7c947568c1b1328ccc5230172e1e7c-Paper-Conference.pdf">SWE-agent 的接口消融</a>在 300 道 SWE-bench Lite 题上，相对默认 Shell 基线提高 10.7 个百分点。编辑、搜索、错误提示和历史呈现一同改变。更清楚的反馈能帮助模型用好已有能力，无法把收益单独归给某条命令。</p>
+<h4>直接用 SDK，还是另做语义命令？</h4>
+<p><a href="https://arxiv.org/html/2610.15765v1">DeskIF-Bench / ANIS，表 2、4</a>先在 6 款软件、255 个任务上研究版本变化，再扩到 8 款软件、368 个任务。ANIS 按对象组织命令，为写操作配读操作，把重复步骤组合为目标级操作，并在干净副本上重放。两种模型的总分和 Blender 子集给出不同的选型建议。</p>
+<figure><div class="scroll"><table><thead><tr><th>模型与接口</th><th>总体成功率</th><th>Blender</th><th>FreeCAD</th><th>总体 Token / 题</th></tr></thead><tbody>
+<tr><td>DeepSeek V4 Flash · SDK</td><td>68.5%</td><td><b>54.3%</b></td><td><b>96.8%</b></td><td>84.4K</td></tr>
+<tr><td>原子命令</td><td>72.3%</td><td>45.7%</td><td>77.4%</td><td>22.6K</td></tr>
+<tr><td>加目标级命令</td><td><b>74.5%</b></td><td>51.4%</td><td>77.4%</td><td>21.2K</td></tr>
+<tr><td>Claude Haiku 4.5 · SDK</td><td>61.4%</td><td><b>57.1%</b></td><td>74.2%</td><td>85.0K</td></tr>
+<tr><td>原子命令</td><td>64.9%</td><td>48.6%</td><td>80.6%</td><td>23.0K</td></tr>
+<tr><td>加目标级命令</td><td><b>67.4%</b></td><td>54.3%</td><td>58.1%</td><td>22.0K</td></tr>
+</tbody></table></div><figcaption>表 2　按原文抽取总体和两个应用列。Token 是在线调用的总体均值，不含合成工具的前置投入。两个模型在 Blender 上加入高层命令后都追回部分差距，仍略低于 SDK。分项差距小，缺少据此断言稳定优势的统计证据。</figcaption></figure>
+<p><b>设计取舍。</b>新工具优先提供单位转换、对象定位、只读查询和常见成组编辑。遇到自定义曲面或复杂约束求解时允许调用原生 SDK。工具是否值得长期维护，还取决于重复频率。若单次节省成本为 Δ，创建和版本维护共花费 C，至少要有 C / Δ 次同类调用才可能回本，且要先满足质量约束。</p>
+</details>
+</section>
+<section id="bottleneck"><div class="eyebrow">02 / BOTTLENECKS</div><h2>瓶颈定位：软件、反馈与模型</h2>
+<h3>2.1　《暮潮》已经证明了什么？</h3>
+<p>设想一句很普通的修订意见——“给海岸拱廊加细节，保持镜头和柱网不变。”写出新几何体只完成了一部分工作。Agent 还要知道用户想保护哪些属性、哪些能从文件读出、哪些必须看画面，以及失败后怎样只撤销这次编辑。</p>
+<div class="scroll"><table><thead><tr><th>回读项目</th><th>暮潮 I · flight</th><th>暮潮 II · tidal</th></tr></thead><tbody>
+<tr><td>主网格顶点 / 面</td><td>52,998 / 11,729</td><td>88,266 / 19,205</td></tr>
+<tr><td>帧数与帧率</td><td>144 帧 · 24 fps</td><td>144 帧 · 24 fps</td></tr>
+<tr><td>历史单次制作计时</td><td>150.69 秒</td><td>377.51 秒</td></tr>
+<tr><td>相机世界矩阵与焦距</td><td>基准</td><td>144/144 帧完全相同</td></tr></tbody></table></div>
+<p>本次用 bpy 5.3.1 重开两份工程，读取主网格 Arcade and sunset。此前的逐帧回读证明，细化场景可以保留指定相机参数。计时含编码和初验，只有一对历史记录。它既不能说明复杂度导致耗时上升的比例，也不能证明新版更美。</p>
+<h3>2.2　五种瓶颈需要五种诊断</h3>
+<div class="scroll"><table><thead><tr><th>瓶颈</th><th>主要影响因素</th><th>可验证的诊断</th></tr></thead><tbody>
+<tr><td>表达能力</td><td>软件与封装</td><td>真人能否只用开放给 Agent 的命令实现新运动规则？</td></tr>
+<tr><td>状态感知</td><td>软件与观测</td><td>把遮挡对象和时间段直接返回后，错误定位是否改善？</td></tr>
+<tr><td>反馈效率</td><td>执行引擎、算力</td><td>拆开计时，定位花在启动、求值、渲染或模型推理的时间。</td></tr>
+<tr><td>时空推理</td><td>模型与规划</td><td>提供可靠状态后，模型能否只移动遮挡物且保留镜头？</td></tr>
+<tr><td>审美与创作</td><td>模型、数据与偏好</td><td>硬性约束达标后，匿名盲评构图、节奏与材质。</td></tr>
+</tbody></table></div>
+<p><b>优先查状态感知与反馈效率。</b>当 Agent 只能从成片反推问题时，一张画面不足以解释灯塔消失是因为移轴、遮挡还是目标本身移动。先查相机和物体状态，定位可疑帧后再渲染，能直接检验增加信息是否有用。</p>
+<h3>2.3　看更多预览，真的能改得更好吗？</h3>
+<p><a href="https://arxiv.org/html/2612.19785v1">BlenderArena</a> 在 154 道不强制要求参考图的任务上，加入过程图后的两组平均分变化为 +2.65 和 +0.36，95% 区间均跨零，耗时中位数却上升约 42%–64%。平均收益不确定，外观任务仍值得单测。</p>
+<details class="study"><summary>查看视觉消融、置信区间与多视角验收研究</summary>
+<p><a href="https://arxiv.org/html/2612.19785v1">BlenderArena，表 5–7</a>覆盖 202 个任务。20 题的小样本实验关闭视觉时，也会屏蔽部分必需参考图。更贴近本项目的问题是，排除 48 个必需参考图的任务之后，让 Agent 看到过程图能否改善交付？</p>
+<figure><div class="scroll"><table><thead><tr><th>154 题配对 · 共 616 次运行</th><th>无图 → 有过程图</th><th>均分变化与 95% 区间</th><th>耗时中位数</th></tr></thead><tbody>
+<tr><td>不使用 MCP</td><td>60.06 → 62.71</td><td>+2.65 [−1.59, +7.02]</td><td>8.65 → 12.26 分</td></tr>
+<tr><td>要求使用 MCP</td><td>61.52 → 61.88</td><td>+0.36 [−3.13, +3.92]</td><td>7.68 → 12.57 分</td></tr>
+</tbody></table></div><figcaption>表 3　变化单位为评分点，区间由作者配对自助法估计。两组区间均跨零，不能确认平均增益，也无法据此排除有价值的增益。要求使用 MCP 的条件同时改变了工具和提示约束，横向比较不能隔离协议效应。</figcaption></figure>
+<p>外观相关的 Surface、UV 与 LookDev 分组在无 MCP 时提升 10.76 分，值得作为后续假设。<a href="https://arxiv.org/abs/2611.15789">VibePrevisBench</a> 的 242 题先查工程事实，再查通过的事实能否从代理视频识别，作者还观察到看了渲染却未能纠错的轨迹。<a href="https://arxiv.org/abs/2610.23986">BlenderWorld</a> 则把多视角渲染、2,651 条二值细则和整体视觉评分结合起来。三者共同提示，评估要同时覆盖结构、画面和修复行为。</p>
+<aside><b>预览策略可以按问题选择。</b>焦距和柱网先查数值，遮挡先定位可疑帧，再看局部渲染。材质、光影和节奏需要图像或连续视频。记录 Agent 看过哪些证据、是否据此改对，避免把预览次数当作质量指标。</aside>
+</details>
+<p id="confidence"><b>哪些结论可信？</b> 本地反例能直接说明检查缺口。不同论文在不同任务上测得收益，尚无法把当前失败按“软件占多少、模型占多少”分账。对本项目，只能把双层接口和按需预览作为待验证的设计。</p>
+<details class="study"><summary>实效与置信度 · 各项研究的证据强度、迁移性与成本</summary>
+<p>实际收益要沿四个层次核算。<b>一次调用更省</b>，不保证整项任务更快。<b>一次交付通过</b>，不保证多次重做稳定。<b>当前任务成功</b>，不保证工具能复用。<b>机器产出更多</b>，也不保证人类交付更快。以下研究分别测了这几段链条。</p>
+<h4>从模型调用到团队交付</h4>
+<div class="scroll"><table><thead><tr><th>证据与所测结果</th><th>观察到的变化</th><th>容易漏算的代价</th></tr></thead><tbody>
+<tr><td><a href="https://www.anthropic.com/research/advanced-tool-use">Anthropic 程序化工具调用</a></td><td>厂商在复杂研究任务上报告平均 Token 从 43,588 降到 27,297，约降 37%。</td><td>中间结果转入程序，外部计算、测试和失败恢复依旧存在。缺少可用于本项目估算的任务分布与方差。</td></tr>
+<tr><td><a href="https://openai.com/index/harness-engineering/">OpenAI 工程案例</a></td><td>内部项目五个月约 1,500 个合并的 PR，强调文档、可观测性和自动检查。</td><td>无同期对照，PR 可拆分，团队经验与环境建设同步变化。可借鉴工作流，不能换算人效倍数。</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2302.06590">Copilot 受控实验</a></td><td>单项 JavaScript HTTP 服务实现任务，作者报告辅助组完成快 55.8%。</td><td>从零实现、单语言、以速度为目标。对长期维护和审美质量几乎没有直接信息。</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2507.09089">METR 2025 随机试验</a></td><td>16 名资深开发者在熟悉项目上做 246 项任务。允许用当时 AI 工具后耗时增加 19%，区间为 +2% 至 +39%。</td><td><a href="https://metr.org/blog/2026-02-24-uplift-update/">2026 后续说明</a>指出招募与任务选择偏差，后续两组区间均跨零。旧试验不能充当当前工具的预测值。</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2601.13597v2">AI IDEs or Autonomous Agents?</a></td><td>开源仓库匹配差分研究发现，已有 AI IDE 使用史的项目吞吐收益较小或短暂，静态警告与认知复杂度上升。</td><td>首次 Agent PR 只是采用时间的代理，项目差异仍可能混杂。静态指标也不等于用户遇到的缺陷。</td></tr>
+</tbody></table></div>
+<p>两项开发者实验看起来方向相反，但任务、经验、年代和对照条件都不同。对本项目，生成一张新概念图与修改既有影片并保留全部镜头是两种工作。若后者更常见，验收、审阅与返工时间就必须纳入选型。</p>
+<h4>从一次通过到可信复用</h4>
+<ul>
+<li><b>重复可靠性。</b><a href="https://arxiv.org/abs/2406.12045">τ-bench</a> 在零售情境下报告当时受测代理的八次全对率低于 25%。<a href="https://arxiv.org/abs/2601.06112">ReliabilityBench</a> 用两个模型、两种架构、四个领域共 1,280 个回合测试扰动和故障。可迁移的是测试方法，桌面创作需要另测单位切换、对象重命名、导出超时和版本升级。</li>
+<li><b>工具复用。</b><a href="https://arxiv.org/abs/2604.00392v2">Beyond Task Completion</a> 单模型试点保留 222 件生成工具，三种协议下合计 96.8% 在留出符合性检查中得零。该比例仅描述特定试点，不能当作生成工具的普遍失败率。研究的一项方案差异经多重比较校正后不显著。重要启发是把“这一次用对了”和“下次换输入仍能用”分开测。</li>
+<li><b>验收可信度。</b><a href="https://arxiv.org/abs/2609.34262">Maintaining Benchmarks</a> 审查 29 个模型与基准组合中的 3,810 条通过轨迹，区分判据过弱和有证据的违规。只抽失败样本会漏掉假阳性。对修订任务，应把“只检查了柱心”和“错误地声称柱宽也受保护”分开记录。</li>
+<li><b>成本与泛化。</b><a href="https://arxiv.org/abs/2407.01502">AI Agents That Matter</a> 讨论只看准确率、忽略成本和留出集不足的问题。高层封装若从测试题归纳出来，需另留模板、资产和任务家族，测新问题上的收益。</li>
+</ul>
+<h4>证据强度与本项目迁移性分开评级</h4>
+<p>下表按具体主张评级。<b>高</b>表示可直接检查或有较强对照支持狭义结论，<b>中</b>表示存在可解释的混杂、样本或复现限制，<b>低</b>表示仅有机制、个案或任务差异大。迁移性表示与本项目任务、软件和交付物的接近程度。等级是本文判断，不是统计概率，也不替代原论文置信区间。</p>
+<div class="scroll"><table><thead><tr><th>工作与主张</th><th>证据</th><th>迁移</th><th>实效判断与最需要补的证据</th></tr></thead><tbody>
+<tr><td>GUI vs. CLI · 补足命令</td><td>中</td><td>中</td><td>同一 CLI 改善明确，但接触了判据。需冻结工具后测新任务。</td></tr>
+<tr><td>CodeAct、BFCL · 程序组合</td><td>中</td><td>中</td><td>多个模型有正收益也有反例。需在目标模型测复杂编辑和简单操作两组。</td></tr>
+<tr><td>SWE-agent · 改进交互</td><td>中</td><td>中</td><td>成套接口改善修复任务。需单独切换报错、搜索和编辑粒度。</td></tr>
+<tr><td>ANIS · 在线 Token 节省</td><td>中</td><td>高</td><td>两个模型方向一致且覆盖 Blender。未证明总体提分在本地成立，需算维护和新任务损失。</td></tr>
+<tr><td>BlenderArena · 过程预览</td><td>中</td><td>高</td><td>有配对区间且耗时增加，平均提分证据较弱。需要按材质、几何和运镜预先分层。</td></tr>
+<tr><td>VibePrevisBench、BlenderWorld · 成片验收</td><td>中</td><td>高</td><td>结构与外观均有遗漏风险。应核查视觉裁判与人类的一致率。</td></tr>
+<tr><td>WebArena 混合、HybridCUA · 路由</td><td>中</td><td>中</td><td>可行性较强。不同训练和额外接口会影响归因，需要同一模型的入口消融。</td></tr>
+<tr><td>MICA、单任务成本研究 · 协议选择</td><td>中</td><td>中</td><td>足以要求控制框架变量。对“某协议永远更省”的置信度低。</td></tr>
+<tr><td>τ-bench、ReliabilityBench · 重复与扰动</td><td>中</td><td>中</td><td>适合借用指标，商用 API 和模拟对话的数值不能外推到原生文件。</td></tr>
+<tr><td>工具复用试点、通过轨迹审计</td><td>中</td><td>中</td><td>支持独立重放和审计通过样本。对本项目假阳性率仍未知。</td></tr>
+<tr><td>Copilot、METR · 特定任务耗时</td><td>高</td><td>低</td><td>受控结果仅限各自场景。需真实创作者交叉试验才可预测交付效率。</td></tr>
+<tr><td>厂商工程案例、架构提案</td><td>低</td><td>中</td><td>可作原型参考，尚无独立证据保证净收益。先做可撤销的小范围接入。</td></tr>
+<tr><td>第五章本地反例</td><td>高</td><td>高</td><td>针对具体文件可重现。对发生率、模型责任和修复收益均未估计。</td></tr>
+</tbody></table></div>
+<aside><b>决策边界。</b>可以立即采纳可回读的操作、独立验收和成本记录。按需视觉反馈、自动选择接口和复用生成工具适合做实验。全面替换 GUI、常驻所有软件、承诺固定提效倍数都缺少足够依据。</aside>
+</details>
+</section>
+<section id="design"><div class="eyebrow">03 / ARCHITECTURE</div><h2>Agent Native 软件架构</h2>
+<p class="lead">让人和 Agent 共享同一份可查询、可修改、可验收的工程。每次编辑明确要改什么、保护什么，以及失败时如何撤回。</p>
+<p>文献中有两种不同的“原生”。<a href="https://arxiv.org/abs/2603.20300">From Human Interfaces to Agent Interfaces</a> 强调应用向 Agent 暴露可组合的能力。<a href="https://arxiv.org/abs/2611.23243">Agent-Native Applications</a> 更进一步，把模型决策纳入应用运行时，并约束它能改变的行为。对当前制作系统，建议先实现前者，只有需求解释、方案选择和创意判断需要模型参与。几何求值、格式转换和数值验收应能脱离模型单独重放。</p>
+<p>图 2 展示建议的最小架构。每次修订有明确的父版本、允许变化与保护项。不同入口使用同一份操作定义，最终由独立进程从落盘结果重新判断。</p>
+<figure><div class="scroll"><svg class="diagram" viewBox="0 0 880 425" role="img" aria-label="GUI、命令和 SDK 共用版本化操作，对候选副本执行修改，重开并检查后发布，失败反馈给修改者">
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#286760"/></marker></defs>
+<g stroke="#90aaa2" fill="#e5f0eb"><rect x="18" y="12" width="248" height="58" rx="6"/><rect x="316" y="12" width="248" height="58" rx="6"/><rect x="614" y="12" width="248" height="58" rx="6"/>
+<rect x="142" y="111" width="596" height="66" rx="6" fill="#133e42"/>
+<rect x="18" y="226" width="235" height="74" rx="6"/><rect x="326" y="226" width="228" height="74" rx="6"/><rect x="623" y="226" width="239" height="74" rx="6"/>
+<rect x="18" y="350" width="536" height="58" fill="#f7ead9" rx="6"/><rect x="623" y="350" width="239" height="58" rx="6"/></g>
+<g stroke="#286760" fill="none" stroke-width="2" marker-end="url(#arr)"><path d="M142 70V90H231V111"/><path d="M440 70V111"/><path d="M738 70V90H646V111"/><path d="M231 177V199H136V226"/><path d="M253 263H326"/><path d="M554 263H623"/><path d="M742 300V350"/><path d="M652 300V323H440V350"/><path d="M75 350V321H5V144H142"/></g>
+<g font-size="18" fill="#143437" text-anchor="middle"><text x="142" y="47">创作者 · GUI</text><text x="440" y="47">Agent · CLI / MCP</text><text x="738" y="47">开发者与 Agent · SDK</text>
+<text x="440" y="139" fill="white">共享操作定义和版本化对象引用</text><text x="440" y="162" fill="#c0e4dd" font-size="15">前置条件　·　权限　·　读写范围　·　预算　·　保护项</text>
+<text x="136" y="256">读取基线，创建副本</text><text x="136" y="281" font-size="15">持久 ID ＋ 修订号</text>
+<text x="440" y="256">适配器执行并保存</text><text x="440" y="281" font-size="15">Blender / DXF / IFC / PPTX</text>
+<text x="742" y="256">独立重开，核对结果</text><text x="742" y="281" font-size="15">结构差异 ＋ 有针对性的预览</text>
+<text x="286" y="385" fill="#804416">未通过或未知 → 返回具体对象、差值和证据</text><text x="742" y="385">通过 → 核对版本并发布</text></g></svg></div>
+<figcaption>图 2　建议中的编辑与验收流程。按此设计，原生代码也只能写候选副本。执行器报告“完成”后，验收进程重新读取，发布前还要确认父版本仍是当前版本。该设计允许人和 Agent 并行提出修改，冲突时保留两份候选。</figcaption></figure>
+<h3>3.1　编程入口：既能调用现有操作，也能定义新操作</h3>
+<p>批量调色、镜头锁定等常见行为提供带类型的命令。新几何算法由程序实现。GUI、SDK 与 CLI 共用操作定义和权限，高频脚本经过独立样例验证后才沉淀为新工具。</p>
+<h3>3.2　状态查询：让失败能定位到具体对象和帧</h3>
+<p>例如要求“从第 96 帧起看清灯塔”。下面是拟议接口与示意返回值，实际工程尚无这项查询。可见比例以同机位单独渲染目标得到的像素面积作分母，画面占比以整帧面积作分母，二者不能混用。</p>
+<pre>scene.query("lighthouse", frames=[1, 48, 96, 144],
+            fields=["visibility", "screen_coverage", "occluded_by"])
+
+{"frame": 96, "visibility": 0.63, "screen_coverage": 0.08,
+ "occluded_by": ["arch_03"]}</pre>
+<p>这条示意记录表示灯塔可见 63%，实际占画面 8%。若要判断“从此一直看清”，还得验证其余帧、可读性以及目标是否出画。无法测量时应返回未知。</p>
+<h3>3.3　六层抽象：把导演意图落到可执行操作</h3>
+<div class="ladder"><b>L5　创作意图</b><span>营造一段有纵深感的海岸穿越</span><b>L4　导演语言</b><span>低机位推进，穿拱门后抬头揭示灯塔</span><b>L3　语义操作</b><span>创建拱门和灯塔，指定遮挡解除时段</span><b>L2　参数化操作</b><span>编辑曲线、灯光、材质和节点</span><b>L1　原生 API</b><span>读写网格、矩阵、关键帧和着色器</span><b>L0　计算引擎</b><span>几何求值、物理模拟和光线追踪</span></div>
+<h3>3.4　增量执行：按问题选择最便宜的充分证据</h3>
+<p>只修改灯塔材质时，先复用未变的几何与镜头。检查光照和反射依赖，再决定哪些画面需重算。依赖关系不明时保留整段重算路径。</p>
+<details><summary>分层反馈的延迟目标 · 设计假设，尚未在本机测量</summary>
+<p>状态查询以毫秒计，几何检查目标小于 1 秒，构图预览 1–3 秒，材质草图 5–30 秒，最终渲染允许分钟级。需固定硬件、场景和缓存条件，记录冷启动与热启动的中位数及 P95。</p></details>
+<h3>3.5　原生验收：允许声明哪些内容必须保持不变</h3>
+<p>以“仅加拱门纹饰”为例，先把不允许更改的状态写进验收条件。下面是<b>建议的接口示例</b>，数值容差由示例指定，未在项目中注册。</p>
+<pre>{
+  "base_revision": "r17",
+  "operation": "add_trim",
+  "target": "arch-03",
+  "allow_write": ["arch-03/trim"],
+  "preserve": [
+    {"check": "camera_projection", "frames": [1, 144], "max_px": 0.5},
+    {"check": "pier_profile", "max_mm": 0.1}
+  ],
+  "mode": "candidate"
+}</pre>
+<p>调用后先校验对象、单位和属性是否能回读，再创建候选。若投影偏移，反馈包含失败帧、期望值、实际值和相关属性。若缺少跨文件柱子映射，返回“未知”并保留候选供检查。只有全部必需条件通过、父版本未变化且外观审阅满足要求，才允许更新当前版本。</p>
+<h3>3.6　版本管理：允许比较、回滚与重放</h3>
+<p>从同一个父版本生成三份候选，分别修改光照、构图和材质。比较时同时给出图像差异、对象属性差异和每条保护项的状态。只合并互不冲突的改动，合并后重新验收。保留原快照以便回滚，记录环境便于重放。</p>
+<details class="study"><summary>接口与版本实现参考 · App Intents、MCP、OpenUSD</summary>
+<div class="scroll"><table><thead><tr><th>层次</th><th>已有工作提供的机制</th><th>本项目还需决定的事</th></tr></thead><tbody>
+<tr><td>发现与调用</td><td><a href="https://developer.apple.com/documentation/appintents">Apple App Intents</a> 将实体和动作暴露给系统。<a href="https://modelcontextprotocol.io/specification/2025-06-18/server/tools">MCP Tools 规范</a>定义输入输出结构与工具调用。</td><td>按对象列出可用操作，显式标记单位、权限、默认值、错误类型。CLI 帮助与 MCP 定义从同一份描述生成。</td></tr>
+<tr><td>组合与扩展</td><td><a href="https://www.anthropic.com/engineering/code-execution-with-mcp">通过代码调用 MCP 工具</a>允许在模型上下文外过滤数据。</td><td>只给模型摘要与证据引用。临时代码需限制资源和写入范围，复用前跑独立样例并固定依赖。</td></tr>
+<tr><td>版本与编辑</td><td><a href="https://openusd.org/release/intro.html">OpenUSD 层与组合</a>可把多个来源的意见合成为一个场景。</td><td>先使用父版本加候选副本。引入层组合前测试约束和材质往返。层优先级不能替代业务冲突判断。</td></tr>
+<tr><td>执行和审阅</td><td>原生引擎求值，GUI 支持选择、标注、审美判断。模型可在同一目标下切换操作粒度。</td><td>记录用户选中的对象和帧区间。未保存的 GUI 编辑需先形成新基线，避免后台任务覆盖用户输入。</td></tr>
+</tbody></table></div>
+<p>最小共享状态只需覆盖对象身份、单位、依赖关系、修订号和证据位置。材质节点、IFC 构件、PPT 图表各自保留原生语义。命名变化不应改变身份，复制要生成新 ID，跨格式导出若丢失身份则保存映射并报告歧义。</p>
+</details>
+<details><summary>实现要点 · 执行、恢复与缓存的边界</summary>
+<ul><li><b>并发。</b>基线哈希、操作参数和请求 ID 共同定位请求。超时后先查状态，再决定是否重试。并发写同一对象或上游依赖已变时，重新计算差异并验收。</li>
+<li><b>隔离。</b>可信适配器与生成代码分开运行。后者仅访问必要输入和临时写区，限制网络、时间和资源。验收与发布放在独立权限域。普通子进程不提供完整隔离。</li>
+<li><b>增量。</b>缓存键纳入输入内容、脚本版本、软件版本、种子、外部资产和渲染设置。光照、反射、模拟可能传播到其他对象或后续帧。依赖不完整时整段重算，定期用全量重算抽查。</li>
+<li><b>可重放。</b>记录工具版本、动作日志、环境与原件摘要。数值比较声明误差，渲染结果允许受硬件影响。出现外部副作用时，文件回滚不能撤销已经发出的操作。</li></ul></details>
+</section>
+<section id="gui"><div class="eyebrow">04 / HUMAN &amp; GUI</div><h2>GUI 的协同价值</h2>
+<p class="lead">有。设计师可以在画面里指明“这根柱子挡住了灯塔”。如果 GUI 把选中的对象、帧号和视角一起传给 Agent，人就不用手写坐标，Agent 也不用从截图猜对象名。</p>
+<div class="scroll"><table><thead><tr><th>入口</th><th>适合承担的职责</th><th>同一条修订意见怎样分工</th></tr></thead><tbody>
+<tr><td>GUI</td><td>选择、标注、预览、审美裁决</td><td>圈出遮挡并选定希望保留的构图</td></tr>
+<tr><td>Code</td><td>组合算法和批量动作</td><td>寻找满足约束的候选位置</td></tr>
+<tr><td>API / SDK</td><td>精确读写对象与状态</td><td>读相机投影，修改目标对象的变换</td></tr>
+<tr><td>CLI</td><td>批处理与工程集成</td><td>按候选批量生成预览并记录日志</td></tr>
+<tr><td>MCP</td><td>发现与调用结构化工具</td><td>列出可用查询，传入对象 ID 与帧区间</td></tr>
+<tr><td>Verifier</td><td>检查结果是否满足约定</td><td>重开候选，核对投影、遮挡和其他保护项</td></tr>
+</tbody></table></div>
+<p>混合入口有经验支持。<a href="https://arxiv.org/html/2410.16464v3">WebArena 的同篇研究</a>报告，浏览、API、混合分别为 14.8%、29.2%、38.9%。有些操作只在某个入口开放。同时提供多个入口也增加选择成本，桌面工作仍需单独测试。</p>
+<details class="study"><summary>混合与路由证据 · WebArena、HybridCUA、MICA、CLI 与 MCP 成本</summary>
+<div class="scroll"><table><thead><tr><th>研究</th><th>实际观察</th><th>可迁移的判断</th></tr></thead><tbody>
+<tr><td><a href="https://arxiv.org/html/2410.16464v3">Beyond Browsing，表 2</a></td><td>WebArena 浏览、API、混合三组分别为 14.8%、29.2%、38.9%。Reddit 使用作者补建的 API。</td><td>入口互补有实证，但浏览代理不能直接等同于桌面纯截图操作。</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2609.38008">HybridCUA</a></td><td>经混合轨迹监督训练和强化学习后，9B 模型在 OSWorld 达 53.6%，较基础模型增加 14.8 个百分点。</td><td>选择入口本身可以训练，无法把全部增加归于开通 CLI。</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2610.34298">MICA</a></td><td>6 个模型、3 个环境共用语义动作和运行时。2,004 个配对回合中 94.3% 出现结构性分歧。</td><td>轨迹分歧不等于失败。定位首次分歧，分别检查选动作、填参数和处理错误。</td></tr>
+<tr><td><a href="https://arxiv.org/abs/2608.08654">The Scaffolding Matters More Than the Interface</a></td><td>同一项 Git 工作，7 种执行框架、5 个模型，13 个严格配对的 MCP / CLI 成本比从 0.43 到 29。</td><td>单个任务无法建立普遍成本排名。应固定上下文管理、重试和工具发现策略。</td></tr>
+</tbody></table></div>
+</details>
+</section>
+<section id="implementation"><div class="eyebrow">05 / IMPLEMENTATION</div><h2>项目落地与验收反例</h2>
+<p>从“修改拱廊但保持原有运镜”开始。项目已有构建、回读和验收分工，可以先把它变成一次带保护条件的修订，再逐步扩展到其他格式。</p>
+<h3>5.1　从现有能力出发排优先级</h3>
+<div class="scroll"><table><thead><tr><th>阶段</th><th>拟建设的能力</th><th>怎样决定继续投入</th></tr></thead><tbody>
+<tr><td>P0</td><td>基线快照、场景查询与计时</td><td>可重开并读回指定对象。若启动占比确实高，再做常驻会话。</td></tr>
+<tr><td>P1</td><td>空间、时序和投影检查</td><td>原镜头通过，故意改变移轴能定位到受影响帧。</td></tr>
+<tr><td>P2</td><td>按需预览</td><td>在不增加漏检的条件下，降低合格件耗时。</td></tr>
+<tr><td>P3</td><td>逐项验收与版本回滚</td><td>合法修订通过，错误修订被拒，原版本可恢复。</td></tr>
+<tr><td>P4</td><td>把稳定的重复操作封装成工具</td><td>在留出资产上核对回归、维护成本和成功率。</td></tr>
+<tr><td>P5</td><td>多候选搜索</td><td>同一总预算下，合格候选的盲评偏好改善。</td></tr></tbody></table></div>
+<details class="study"><summary>当前六项交付复验 · 文件、指标与下一步测试</summary>
+<p>在 <code>ad4b2a5</code> 运行 <code>python3 -B -m c2a verify all</code>，六项原交付全部通过。以下是此次终端返回的指标摘录。现有系统已经有临时构建、依赖顺序、回执和分进程回读，可以直接从这里增加编辑约束。</p>
+<figure><div class="scroll"><table><thead><tr><th>原生交付</th><th>实测回读</th><th>建议增加的修订测试</th></tr></thead><tbody>
+<tr><td>影片 flight</td><td>关键帧 5 个，第 83 帧，144 帧 / 24 fps</td><td>加物体后检查取景和目标遮挡时段</td></tr>
+<tr><td>轨迹 trajectory</td><td>144 对，最大差 0</td><td>修改移轴，要求投影保护检查拒绝</td></tr>
+<tr><td>图纸 arcade</td><td>73 个实体，8 根柱，标注 7,260 与 21,000 mm</td><td>保持柱心改变截面，根据保护范围分别接受或拒绝</td></tr>
+<tr><td>建筑 pavilion</td><td>IFC4，62 个元素，8 根柱</td><td>改变 DXF 柱距后核对 IFC 的米制坐标与身份映射</td></tr>
+<tr><td>灯罩 lantern</td><td>120,960 个三角形，高 160 mm</td><td>修改造型后核对局部壁厚与装配界面</td></tr>
+<tr><td>演示 showcase</td><td>4 页、1 张原生图表，5 个高度值</td><td>更新轨迹后核对图表数据、可编辑性和页面溢出</td></tr>
+</tbody></table></div><figcaption>表 4　分母为六个已存在的案例，运行的是校验命令。它没有从自然语言重新生成六份作品，也未比较任何模型。最右列是待实现测试。</figcaption></figure>
+<p><b>最值得做的跨软件切片</b>是修改拱廊柱距，沿配置到 DXF、IFC 和展示页追踪影响。先声明各格式的单位、哪些对象应移动、哪些保持不动，再用独立读取器核对真实交付。当前 IFC 从配置获得柱网，两份输出即使读取同一份错误输入也可能相互吻合，因此还要回到用户指定的目标尺寸。</p>
+</details>
+<h3 id="cases">5.2　现在有代码逐项验收吗？</h3>
+<p><b>当前是按任务手写检查。</b>例如 PPT 要求“折线图绑定五个关键帧的高度”。代码会读出图表中的五个数，核对相机配置和内嵌表格。它没有检查图表类型，也没有修改表格再观察曲线是否联动。数字一致、图表可编辑、修改后能更新，是三个不同的断言。</p>
+<aside><b>怎样读 PASS？</b> 构建时先生成临时产物，另启进程做语义检查，通过后才写回执并交付。复验时先核对规格、适配器和顶层文件 SHA-256，再运行同一组语义检查。回执回答“文件有没有变”，检查函数回答“已经编码的条件是否满足”。简述中的其他要求不会自动变成测试。</aside>
+<div id="coverage"></div>
+<div class="scroll"><table><thead><tr><th>需求与实际产物</th><th>代码直接读了什么</th><th>还有什么没有证明</th></tr></thead><tbody>
+<tr><td>Blender · 原片 144 帧，五组机位</td><td>用 ffprobe 数帧、查 1280 × 720、24 fps、时长和音视频编码，用 FFmpeg 完整解码。重开原始 .blend，在配置的 5 个时刻比对 XYZ 与焦距，并核对运动摘要。</td><td>5 是配置行数，未清点动画曲线上的实际关键帧。没有逐项比对目标点和滚转，也没核实“灯塔从石柱后显现”。</td></tr>
+<tr><td>Blender · 重渲第 83 帧</td><td>构建时设帧并渲染。验收查帧号在范围内、PNG 尺寸正确且最高灰度大于 20。</td><td>没有重渲比图。回执指标里的 83 来自请求，无法从这些检查确定图像帧号。</td></tr>
+<tr><td>CAD · 毫米制拱廊和柱网</td><td>ezdxf 重开 DXF，查文件审计与单位。两条尺寸实测为 7,260 和 7,000 × (4 − 1) = 21,000 mm。另查 4 条圆弧、8 根柱及各柱顶点均值坐标。</td><td>未逐项核对拱高 3,200、环厚参数 380、分段参数 35 或柱截面。圆弧数量相同仍可能画错。</td></tr>
+<tr><td>PPT · 四页可编辑案例</td><td>解包 PPTX，查 4 份幻灯片 XML，每页至少有一个文字节点，另有 1 份图表 XML 和 4 张导出预览。</td><td>未核对标题、图片来源、版面遮挡或全部元素可编辑。预览只计数，不比较内容。</td></tr>
+<tr><td>PPT · 折线图的数值</td><td>图表值 = 相机配置的高度列 = 唯一内嵌 XLSX 中读取的值。实测为 3.8、1.6、1.05、1.9、3.0。</td><td>原件确有 lineChart 节点，但现有检查未断言该类型、数据引用关系或曲线是否显示。基准来自 JSON，未直接从 .blend 取值。</td></tr>
+</tbody></table></div>
+<p class="sub">按需展开下面三段实际源码。行号基于 ad4b2a5。当前 CLI 只汇总案例级通过状态和少量指标，某个断言失败即中止该案例。它没有输出每条需求的通过、失败和未测清单，因此无法报告完整需求覆盖率。</p>
+<details><summary>Blender · c2a/film.py 第 31–36 行，逐个采样时刻比较</summary>
+<pre>for t,x,y,z,tx,tz,roll,lens in cfg['camera']:
+    s.frame_set(1+round(t*(s.frame_end-1)))
+    values = [*s.camera.location,s.camera.data.lens]
+    require(max(abs(a-b) for a,b in zip(values,[x,y,z,lens]))&lt;1e-5,'camera')
+im = Image.open(path/'frame.png')
+require(im.size==(cfg['width'],cfg['height']) and im.convert('L').getextrema()[1]&gt;20,'frame')</pre>
+<p>相机行虽然读入了 tx、tz、roll，但比较只用位置与焦距，最大绝对误差须小于 0.00001。视频流检查在 pipeline/verify.py，运动摘要在 pipeline/motion.py。下文的 144 帧逐项对照属于另一个 trajectory 案例。</p></details>
+<details><summary>CAD · c2a/cad.py 第 75–80 行，从原生标注读取尺寸</summary>
+<pre>doc = ezdxf.readfile(path/'arcade.dxf')
+require(not doc.audit().has_errors and doc.units==4,'invalid DXF or units')
+m = doc.modelspace()
+dims = sorted(d.get_measurement() for d in m.query('DIMENSION'))
+expected = sorted([c['span'],c['pitch']*(c['axes']-1)])
+require(dims==expected,'dimension mismatch')</pre>
+<p>单位代码 4 表示毫米。这里对照标注的测量值，柱网另从多段线求中心。只查标注本身无法保证画出的所有轮廓都匹配。</p></details>
+<details><summary>PPT · c2a/slides.py 第 51–58 行，交叉核对三个数据来源</summary>
+<pre>chart = ET.fromstring(deck.read(charts[0]))
+values = [float(v.text) for v in chart.findall('.//{*}val//{*}pt/{*}v')]
+name = c['source']
+keys = json.loads((ROOT/'outputs'/name/f'{name}.json').read_text())['camera']
+require(values==[k[3] for k in keys],'chart values')
+require(values==workbook_values(deck),'workbook data mismatch')
+for slide in slides:
+    require(ET.fromstring(deck.read(slide)).find('.//{*}t') is not None,'editable text')</pre>
+<p>配置每行按时间、X、Y、Z 排列，索引 3 对应高度。最后两行只要求每页有文字节点。即使标题不对，这个条件也可能成立。</p></details>
+<h3>5.3　故意改错一处，检查器能发现吗？</h3>
+<p>以下测试直接调用适配器的语义检查，模拟验收新候选的场景。原件与旧回执保持不变。若直接改动已交付文件，完整复验会先拒绝哈希不符的文件。</p>
+<div class="scroll"><table><thead><tr><th>单项干预</th><th>实测</th><th>解释</th></tr></thead><tbody>
+<tr><td>用原第 83 帧 PNG，把传给检查函数的帧号换成 84</td><td>通过，返回 84</td><td>检查只确认请求值合法，未核实画面身份。</td></tr>
+<tr><td>在 CAD 测试中把要求的跨度增加 50 mm，保持 DXF 不变</td><td>拒绝 · dimension mismatch</td><td>标注实测值与规格不一致。项目原有单元测试覆盖了这项。</td></tr>
+<tr><td>临时 PPTX 中把图表首值从 3.8 改成 9.8</td><td>拒绝 · chart values</td><td>相机高度与图表缓存不一致。</td></tr>
+<tr><td>临时 PPTX 仅把封面“暮潮”改成“晨雾”</td><td>通过，返回 4 页和 1 张图表</td><td>规格有标题字段，检查器只看文字节点是否存在。临时测试沿用原预览，未重新转档。</td></tr>
+</tbody></table></div>
+<details><summary>复验命令与建议的逐项报告格式</summary><pre>python3 -B -m c2a verify flight
+python3 -B -m c2a verify arcade
+python3 -B -m c2a verify showcase
+python3 -B -m unittest discover -s tests -v</pre>
+<p>前三条检查原交付，最后一条运行项目已有 7 个测试，本次均通过。帧号与 PPT 改错实验是单独的临时探针，未加入测试套件。</p>
+<p>建议每条需求保存“需求原文、预期、实测、判据、证据、结论”。例如“图表高度一致”可记通过，“封面标题一致”在当前自动报告中应标未测，“取景是否自然”应待人工审阅。只有先列完整需求，才有计算覆盖率的分母。</p></details>
+<p><b>两个更隐蔽的例子。</b> 相机轨迹不变，移轴仍让测试点横移约 128 像素。柱心不变，柱宽仍能从 1,200 mm 缩到 600 mm。两个例子都超出原判据的保护范围。</p>
+<details class="study"><summary>展开两个真实工程的反例、交互投影图和复现代码</summary>
+<p>以下两个探针使用提交 <code>5f78af5</code> 中的相机轨迹和拱廊检查逻辑。先验证原始交付，再改变一个未被原约定保护的属性，观察原指标和新增指标能否区分两种状态。所有改动仅存在于内存或临时目录。两项是有意构造的反例，不能估计正常工作的出错频率。</p>
+<h4>两条相同的轨迹可以产生不同取景</h4>
+<p>《暮潮》两个版本的高度、位置、旋转和焦距随时间变化。只比较路径长度可能漏掉转向，因此原项目读取每帧世界矩阵与焦距。我们重新打开两份原生工程，用 bpy 5.3.1 比对已存 CSV，逐帧验证原始结果，再给相机增加 0.1 的水平移轴量。</p>
+<figure><pre>{"frames": 144, "max_difference": 0.0, "min_height": 1.0499999523162842}
+PASS trajectory
+
+flight 0   144 0.0  0.0                 0.0                 1280 100 0.0
+flight 0.1 144 0.0 -128.00003051757812 -127.99995422363281 1280 100 0.0
+tidal  0   144 0.0  0.0                 0.0                 1280 100 0.0
+tidal  0.1 144 0.0 -128.00003051757812 -127.99995422363281 1280 100 0.0</pre>
+<figcaption>记录 A　首两行是原轨迹验收结果。下方依次为片名、移轴增量、帧数、相对存档 19 列最大绝对误差、横移最小和最大值（像素）、宽度、缩放百分比与原移轴值。19 列包含帧号、时间、焦距和矩阵 16 个元素，均未包含移轴量。</figcaption></figure>
+<figure class="chart"><button type="button" aria-pressed="false" data-x="0">原始投影</button> <button type="button" aria-pressed="true" data-x="0.1">移轴 +0.1</button>
+<svg viewBox="0 0 680 150" role="img" aria-label="相机轴上测试点由约 640 像素移至 512 像素">
+<path d="M20 82H660M20 74V90M340 36V108M660 74V90" fill="none" stroke="#769590" stroke-dasharray="4 3"/>
+<g font-size="17" fill="#43645f"><text x="20" y="116">0</text><text x="340" y="134" text-anchor="middle">640</text><text x="660" y="116" text-anchor="end">1280 px</text></g>
+<g id="mark" transform="translate(276 0)" fill="#a4551e"><circle cy="82" r="8"/><text id="reading" y="29" font-size="21" text-anchor="middle">≈ 512 px</text></g></svg>
+<figcaption>图 3　切换两个实测条件，查看投影位置示意。每帧在相机局部坐标 (0, 0, −10) 取点，用 <a href="https://docs.blender.org/api/5.2/bpy_extras.object_utils.html">world_to_camera_view</a> 计算横坐标，再乘实际宽度。图示为投影几何，未重新渲染，亦未测物体可见性。</figcaption></figure>
+<p><b>可以高置信确认</b>，这两份工程的轨迹记录无法区分上述取景变化。原有轨迹比较正确完成了所声明的任务。若要求升级为“保持构图”，应加入投影类型、传感器、移轴、画幅及受保护锚点的屏幕坐标。即使锚点不动，新增物体仍可能遮挡它，还需检查深度、遮罩或最终画面。</p>
+<details><summary>复现 A · 在项目根目录执行，仅读取可信本地工程</summary><pre>python3 -B -m c2a verify trajectory
+work/env/bin/python -B - &lt;&lt;'PY'
+import bpy,csv
+from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
+from pathlib import Path
+print(bpy.app.version)
+for name in ('flight','tidal'):
+    bpy.ops.wm.open_mainfile(filepath=str(Path(f'outputs/{name}/{name}.blend').resolve()))
+    s=bpy.context.scene
+    rows=list(csv.reader(open(f'artifacts/trajectory/{name}.csv')))[1:]
+    for offset in (0,0.1):
+        err,dx=[],[]
+        for i,row in enumerate(rows,1):
+            s.frame_set(i)
+            c=s.camera
+            p=c.matrix_world @ Vector((0,0,-10))
+            def u():
+                return world_to_camera_view(s,c,p).x
+            before=u()
+            shift=c.data.shift_x
+            c.data.shift_x=shift+offset
+            v=[i,(i-1)*s.render.fps_base/s.render.fps,c.data.lens,*sum(map(list,c.matrix_world),[])]
+            err.append(max(abs(a-float(b)) for a,b in zip(v,row)))
+            dx.append((u()-before)*s.render.resolution_x*s.render.resolution_percentage/100)
+            c.data.shift_x=shift
+        print(name,offset,len(rows),max(err),min(dx),max(dx),s.render.resolution_x,s.render.resolution_percentage,shift)
+PY</pre>
+<p>两份 artifacts/trajectory/*.csv 各有 144 行数据，SHA-256 均为 <code>9c91f74f03d9e5b4187ead9c9b01a3a6ea8ce82ab5c768503b6df2e1bc943549</code>。探针直接比较内存中的同一组字段，不声称对改动后的文件执行过完整发布检查。</p></details>
+<p><b>为什么先试廉价的几何检查？</b>两份历史制作回执（outputs 下的 flight.audit.json 与 tidal.audit.json）分别记录 150.69 秒与 377.51 秒，均解码 144 帧，黑帧、连续重复和阈值突变提示均为零。新版制作计时约为原版的 2.51 倍。每版只有一次记录，包含编码和初验，复杂度与运行环境未受控。它提示完整制作可能昂贵，无法据此估算缓存收益，更无法推出 CLI 或模型造成了差异。</p>
+<h4>柱网不变，柱子仍可变窄</h4>
+<p>另一个交付物是毫米制 DXF 概念图。原检查重开文件，核对单位、标注、圆弧数量、柱子数量和中心位置。为模拟“改装饰时误改柱宽”，我们在临时副本里只把第一根柱子的各顶点横坐标向中心收缩一半。</p>
+<figure><pre>ezdxf 1.4.5
+1200.0 {'entities': 73, 'dimensions_mm': [7260.0, 21000.0], 'piers': 8}
+ 600.0 {'entities': 73, 'dimensions_mm': [7260.0, 21000.0], 'piers': 8}</pre>
+<figcaption>记录 B　每行首数为重读柱宽（毫米），其余是原 CAD 语义校验函数的返回值。两次均无异常。旧交付回执的哈希比对仍能检出字节变化，在生成新修订时则需判断哪些变化被允许。</figcaption></figure>
+<figure><pre>require(len(piers)==2*c['axes'] and len(m.query('ARC'))==4,'geometry')
+centers = [tuple(sum(row[i] for row in p)/len(p) for i in [0,1]) for p in piers]
+require(sorted(centers)==[(8200+i*c['pitch'],y) for i in range(c['axes']) for y in [0,c['span']]],'grid')</pre>
+<figcaption>记录 C　原始 c2a/cad.py 中的验收片段。对称缩放保持顶点横坐标的均值，所以第二项约束仍然成立。若目标只保护柱网，这次通过合乎预期。若还保护截面，应另测宽高、闭合性、轮廓或允许的变换。</figcaption></figure>
+<details><summary>复现 B · 仅对临时 DXF 调用语义检查</summary><pre>python3 -B -m c2a verify arcade
+work/dxf-env/bin/python -B - &lt;&lt;'PY'
+import json, tempfile, ezdxf
+from pathlib import Path
+from c2a.cad import verify
+src=Path("artifacts/arcade")
+spec=json.loads((src/"spec.json").read_text())
+print(ezdxf.__version__)
+def width(p):
+    x=[r[0] for r in p]
+    return max(x)-min(x)
+def first(doc):
+    return doc.modelspace().query('LWPOLYLINE[layer=="PIERS"]')[0]
+with tempfile.TemporaryDirectory() as tmp:
+    dst=Path(tmp)
+    doc=ezdxf.readfile(src/"arcade.dxf")
+    p=first(doc)
+    print(width(p),verify(spec,src))
+    cx=sum(r[0] for r in p)/len(p)
+    p.set_points([((x+cx)/2,y) for x,y,*_ in p],format="xy")
+    doc.saveas(dst/"arcade.dxf")
+    print(width(first(ezdxf.readfile(dst/"arcade.dxf"))),verify(spec,dst))
+PY</pre><p>基准文件为 artifacts/arcade/arcade.dxf。临时目录退出时删除。此处没有替换交付文件、改写旧回执或重建预览。</p></details>
+</details>
+<aside><b>可迁移的教训。</b>每条验收规则都应列出保护对象、允许变化和未覆盖项。用一个必须通过的合法修订，以及一个必须被拒绝的最小错误来测试规则。比较文件哈希、比较结构和比较视觉结果回答的是三个不同问题。</aside>
+<h3 id="test">5.4　怎样区分模型、软件和验收的影响？</h3>
+<p>先用专家参考解测接口是否可达，再用同样的任务、模型和预算比较纯 GUI、受限 CLI、原生代码和混合入口。随后固定动作集合，只改变反馈方式。拟议试点共 576 次，尚未运行。重点报告合格交付成本、重复成功率和人工返工。</p>
+<details class="study"><summary>查看试点与消融方案、指标分母和人工交叉试验</summary>
+<p>建议用两套实验回答不同问题。一套比较用户实际拿到的完整系统，一套仅改变一个接口因素。两套结果分表报告，避免把模型差异、权限和工具覆盖全部归因到入口。</p>
+<h4>先测可达，再测成功</h4>
+<ol>
+<li><b>冻结任务和验收。</b>设计 24 道独立修订题，按批量参数编辑、原创程序几何、外观与遮挡、跨格式保真各 6 题。开发样例与测试资产分离。逐题准备两个合法解和至少一个最小错误，先检查评分器是否接受不同解法并拒绝错误。</li>
+<li><b>做正向能力审计。</b>由熟练操作者在相同权限下给出参考路径。没有找到路径时记作未知，有明确缺失的必需动作才记作不可达。报告全题成功率，以及全部入口都已有参考路径的公共子集成功率。</li>
+<li><b>比较四种完整系统。</b>纯 GUI 限截图和常规控件，禁脚本与终端。受限 CLI 使用冻结命令，禁任意求值。原生 Code 可在限定空间使用 SDK。混合组用相同 SDK 加语义命令与 GUI。统一初态、题面、可用资产、时间和总费用上限，允许各自的原生反馈。</li>
+<li><b>单独做配对消融。</b>同一模型、同一运行时、同一组能力，在可达子集上把动作分别编码为 CLI、JSON 工具调用和只允许调用相同原语的程序。再固定动作入口，给出结构化差值与中间预览的 2 × 2 组合。需要参考图的任务全组保留输入。程序能批处理时记录底层调用数，不能把脚本一次算作总成本一次。</li>
+</ol>
+<aside>完整系统试点为 24 题 × 4 组 × 2 个冻结模型 × 3 次独立运行，共 <b>576 次</b>。这是建议预算，未执行，不含消融、参考解和人工盲评。独立任务只有 24 道，每类 6 道，适合查找失败模式。正式比较要根据试点的配对分歧和最小有意义效应重新估算样本。</aside>
+<h4>把“通过”拆成可追查的结果</h4>
+<div class="scroll"><table><thead><tr><th>指标</th><th>计算与分母</th><th>决策用途</th></tr></thead><tbody>
+<tr><td>主指标</td><td>每组在预算内通过全部硬约束的运行数 / 分配运行数。超时和未交付计失败，平台故障另列并做敏感性分析。</td><td>能否交付，避免只算已生成文件</td></tr>
+<tr><td>稳定性</td><td>每题 3 次全过记 pass³，至少一次通过记 pass@3，各自除以完整题数。另报首次成功率。</td><td>区分无人值守和允许择优的场景</td></tr>
+<tr><td>修改保真</td><td>发生任一禁止变更的候选数 / 可重开候选数，同时列出不可重开数量。</td><td>约束损坏不能被平均美观分抵消</td></tr>
+<tr><td>视觉偏好</td><td>对共同达标的候选随机左右顺序，至少三人盲评，分别报胜、平、负与一致性，并报进入盲评的覆盖率。</td><td>区分偏好与正确性，说明条件选择偏差</td></tr>
+<tr><td>验收偏差</td><td>分层抽查通过和失败样本。报告人工否决的通过占比、人工认可的失败占比及每层样本数，按抽样权重还原。</td><td>判断是否应先修评测</td></tr>
+<tr><td>净成本</td><td>总模型费用、算力、人工审阅和返工、分摊维护费之和 / 人工确认合格件数。零合格时标为不可估并列总支出。</td><td>同时列端到端耗时中位数、P95 与人工分钟，避免把 Token 直接换算成时间</td></tr>
+</tbody></table></div>
+<p>预先指定主要比较与最低可接受收益。按任务配对，在任务层分层重采样计算差值的 95% 区间，保留同题全部重试和模型记录。小样本同时列出一方独赢、另一方独赢和持平题数。分模型报告，探索性分组单独标记。区间跨过有意义的损失与收益时，结论写为未决。</p>
+<h4>怎样确认真的节省了创作者时间？</h4>
+<p>通过技术试点后，再安排创作者做配对交叉试验。给每位参与者两组难度相近、资产不同的修订任务，随机平衡先后顺序，一组用现有工作流，另一组加候选差异和保护项回读。保留相同的模型、硬件、资产权限与交付标准。交付物匿名混排，由未参与制作的人判断是否可以接手。</p>
+<p>主要终点是从读题到交付验收通过的人工活跃分钟，另记等待时间、总交付时间、未完成率及下一次修订的返工。工时上限内未完成的任务保留在分母中，单列截尾情况。按创作者和任务族检查异质性，记录未入组任务与退出原因。若只降低在线 Token 却增加人工返工，就不能据此声称生产效率提高。</p>
+<h4>出现什么证据，就改变哪项投资？</h4>
+<div class="scroll"><table><thead><tr><th>观察</th><th>下一步干预</th><th>得到支持的判断</th></tr></thead><tbody>
+<tr><td>参考解无法写入必需属性</td><td>补一个最小原语，在留出题复测</td><td>同模型恢复才支持覆盖不足影响成功率</td></tr>
+<tr><td>能写但 Agent 看不到失败</td><td>固定动作，加可回读差值，与同预算截图组配对</td><td>定位与纠错同步提升，支持可观测性瓶颈</td></tr>
+<tr><td>定位正确却仍反复改错</td><td>固定证据与动作，替换模型，另测给定正确计划时的执行</td><td>替换有效支持模型或策略因素，仍须排除提示差异</td></tr>
+<tr><td>机器通过而人工经常否决</td><td>先双人复核题意，再补独立约束并重评旧产物</td><td>区分歧义、评分漏项和审美偏好</td></tr>
+<tr><td>正确率稳定但成本过高</td><td>分解启动、求值、渲染、推理和返工时间</td><td>启动占比高再常驻，渲染占比高先测局部预览</td></tr>
+</tbody></table></div>
+<p><b>建议的第一次决策。</b>在现有六个适配案例上，先实现“读取基线 → 声明保护项 → 候选差异 → 独立重开”的最小编辑流程。用两项本地反例及合法对照检验它。若在未参与开发的新任务上，合格率和人工返工都没有改善，就暂缓扩大封装，转向任务理解、空间推理和模型选择。</p>
+</details>
+</section>
+<section id="outlook"><div class="eyebrow">06 / OUTLOOK</div><h2>长期趋势与具身延伸</h2>
+<p class="lead">如果软件能告诉 Agent“哪一个对象、哪一帧、哪一项约束失效”，它就能有针对性地修正下一步。随着任务从数字工程延伸到物理世界，获取可靠证据往往比发出动作更难。</p>
+<p><a href="https://arxiv.org/abs/2612.11844">Coding2Anything 综述</a>在七个领域比较代码控制的对象、执行方式与结果验证。沿着这一思路，软件要分别回答三个问题：程序能运行吗？交付物满足要求吗？下一次修订还保留了原来的约束吗？</p>
+<h3 id="embodied">6.1　Code2Anything 走向具身：程序执行完，杯子套好了吗？</h3>
+<p><b>代码最有价值的作用，是把一次推理变成可重复执行、可检查的策略。</b>在 PPT 里，可以解包读出图表数据。在机器人上，程序能读到的是传感器观测。即使动作函数返回成功，杯子也可能斜挂在杯沿上。判断是否完成，需要独立观察物理结果。</p>
+<figure><div class="scroll"><svg class="diagram" viewBox="0 0 880 207" role="img" aria-label="开发期编写策略后冻结，运行期由感知和控制闭环执行，独立证据判定结果">
+<g fill="#e5f0eb" stroke="#91ada2"><rect x="8" y="37" width="235" height="107" rx="6"/><rect x="300" y="37" width="280" height="107" rx="6"/><rect x="637" y="37" width="235" height="107" rx="6" fill="#f7ead9"/></g>
+<g stroke="#286760" stroke-width="2" fill="none" marker-end="url(#arr)"><path d="M243 90H300"/><path d="M580 90H637"/><path d="M524 144V161H354V144"/></g>
+<g text-anchor="middle" font-size="17" fill="#153b3a"><text x="125" y="66" font-weight="bold">开发 · 生成与修订</text><text x="125" y="96">任务、示范、仿真与试验</text><text x="125" y="122">输出版本固定的策略</text><text x="440" y="66" font-weight="bold">运行 · 感知与动作</text><text x="440" y="96">观察杯子 → 调用已有技能</text><text x="440" y="122">重新观察 → 继续或停止</text><text x="440" y="190">策略固定，观测和动作随现场变化</text><text x="755" y="66" font-weight="bold">验收 · 核对真实结果</text><text x="755" y="96">独立测量、视频与人工复核</text><text x="755" y="122">通过 / 失败 / 证据不足</text></g></svg></div>
+<figcaption>图 4　代码策略的一种分工。模型可以在开发期编写策略，现场由程序和已有感知、控制模块执行。开发时的示范、复位和试错也应计入成本。图为设计示意，本项目没有连接机器人。</figcaption></figure>
+<h3>6.2　代码能改变哪几层？</h3>
+<div class="scroll"><table><thead><tr><th>作用</th><th>代表研究与实效</th><th>置信边界</th></tr></thead><tbody>
+<tr><td>把任务写成程序</td><td><a href="https://arxiv.org/abs/2209.07753">Code as Policies</a> 让程序组合感知与动作接口。<a href="https://arxiv.org/abs/2307.05973">VoxPoser</a> 将语言约束转成三维空间的偏好与限制，交给规划器产生运动。</td><td>机制可行性中高。缺少可用感知、标定或动作能力时，程序无法凭空补齐。</td></tr>
+<tr><td>生成训练目标</td><td><a href="https://arxiv.org/abs/2310.12931">Eureka</a> 搜索奖励函数代码。在 29 个强化学习环境中，作者报告 83% 的任务超过人工奖励基线。</td><td>仿真内证据中等。83% 指优于基线的任务占比，不代表真机动作成功率。奖励也可能遗漏用户目标。</td></tr>
+<tr><td>生成可复用规划器</td><td><a href="https://arxiv.org/abs/2609.30233">Coding Agents for Generalized TAMP</a> 在 28 个仿真环境评测 980 个程序，每个 100 个留出实例。在有手写规划器的 16 个环境上，三种 Agent 配置平均成功率为 56%–95%，规划器为 47%。</td><td>同环境新实例有中等支持。98,000 回合共享程序和环境，无法当成同等数量的独立任务。真实感知噪声尚未计入。</td></tr>
+<tr><td>与学习型策略协作</td><td><a href="https://arxiv.org/abs/2307.15818">RT-2</a> 和 <a href="https://arxiv.org/abs/2406.09246">OpenVLA</a> 从视觉与语言学习动作。应用层可用程序组织多个技能，保留条件分支、验收和日志。</td><td>学习动作有独立实证。代码加视觉语言动作模型（VLA）是否更优，仍需在同一机器人、数据与预算下对照。</td></tr>
+</tbody></table></div>
+<h3>6.3　真机证据能支持多大的结论？</h3>
+<p><a href="https://arxiv.org/html/2611.16872v1">ACE-CaP-0，第 4 节与表 1</a>在 8 项真实操作任务上分别开发程序，冻结后每项运行 30 次。共成功 <b>221/240 次（92.1%）</b>，其中套杯 28/30，面包装箱 25/30。执行期仍使用实时感知和控制，无需人或编程 Agent 在环。各任务平均执行时间从 0.97 到 2.27 分钟。</p>
+<p><b>对特定配置的重复执行有中等信心，对陌生家庭泛化信心低。</b>开发期允许按需请求示范和使用仿真，每个任务最多十次人工辅助场景复位，收集示范所需复位另计。分母是已开发策略在八项任务上的重复试验。不能解释为面对 240 个陌生需求，直接从一句话到真机完成的成功率。</p>
+<p><a href="https://proceedings.mlr.press/v270/li25c.html">SIMPLER</a> 在两种机器人、八类任务上做了超过 1,500 次仿真与现实配对评估，观察到较强相关。它支持在匹配并校准的场景中用仿真筛选候选。具体一次实物操作是否完成，仍须由现场证据判断。</p>
+<h3>6.4　把文件验收迁移成物理验收</h3>
+<p>假设需求是“把三只杯子按顺序套好，松开后保持稳定”。下面给出一个建议的检查表。套入深度和观察时长须按杯型与任务预先约定，不能从一张成功照片倒推。</p>
+<div class="scroll"><table><thead><tr><th>需求</th><th>可编码的判据</th><th>何时不能判通过</th></tr></thead><tbody>
+<tr><td>三只且顺序正确</td><td>比对独立记录的物体身份和从内到外的顺序。</td><td>下层杯子被挡住且身份丢失，记录未知。</td></tr>
+<tr><td>确实套入</td><td>在释放后用校准过的深度或独立量具，比较各杯沿的相对高度与允许范围。</td><td>二维轮廓重叠无法排除斜挂。测量误差跨过阈值时交人工复核。</td></tr>
+<tr><td>松开后稳定</td><td>独立确认已释放，在约定时间窗内检查相对位姿变化与倾倒事件。</td><td>动作日志只有“已完成”，缺少释放后的观测，不能判定稳定。</td></tr>
+</tbody></table></div>
+<aside><b>为什么不只让视觉模型打分？</b> <a href="https://metric-ai-lab.github.io/failbench/">FailBench</a> 汇集 14 个来源的 2,197 次操作，12 个来源是真机，2 个是仿真。13 个检测器中最佳平均平衡准确率为 0.77，接触密集型装配上没有超过 0.60。这里衡量的是裁判分辨成功和失败的能力，不能作为机器人执行成功率，也没有单独测量上述套杯示例。</aside>
+<h3>6.5　从当前项目能直接走到哪一步？</h3>
+<p>可以复用 CAD 的尺寸与单位检查、Blender 的多视角投影和逐帧记录，以及现有的回执机制。建议先构造“正确套入、斜挂、遮挡无法判定”三种数字场景，测试评估器是否能区分三种结论。再用独立测量标注的真实记录检查误判，特别报告失败被误判为成功的比例。</p>
+<p>现有文件没有提供经过校准的摩擦、接触、传感器误差或控制时延模型。物理动作也无法通过撤销文件修改来恢复。当前最多能支持几何与观测层面的验证设计，尚未验证动力学、真机可靠性或开放环境的自主操作。</p>
+<aside><b>结论。</b>对软件创作，保留代码入口，优先把关键状态和逐项验收开放出来。对机器人，进一步把“程序报告成功”和“真实世界已完成”分开记录。两者都需要能说明证据缺口的反馈机制。</aside></section>
+<section id="scope"><div class="eyebrow">APPENDIX</div><h2>检索方法与 98 项来源</h2>
+<p>这是一份面向工程决策的叙述性综述，检索截点为 2026 年 12 月 16 日。围绕 Code actions、GUI vs CLI、agent-computer interface、matched MCP CLI、Blender visual feedback、tool conformance、benchmark integrity、developer productivity、code as policies、sim-to-real 和 robot failure detection 检索公开论文、会议论文、官方规范和工程报告，并交叉核对项目代码与回执。</p>
+<p>优先收录有共同任务、终态检查、消融或真实交付记录的工作，同时保留反向和不确定结果。核心对照回到表格核对，外围工作部分依据摘要或作者报告。预印本可能更新，部分研究共用基准，不能视为独立重复。文献选择没有双人筛选和系统去重流程，未汇总跨基准效应量，未重跑外部模型或审计各研究原始轨迹。</p>
+<p>桌面评测设计还参考了 <a href="https://arxiv.org/abs/2404.07972">OSWorld</a> 的 369 个任务与执行式检查。本文所有关键数字均在相应段落给出原文入口。外链用于追溯，正文、图表和探针代码可离线阅读。</p>
+<details id="refs"><summary>98 项来源 · 研究、软件文档与工程案例，按首次出现排序</summary><ol id="ref-list">
+<li><a href="https://docs.blender.org/manual/en/3.6/advanced/command_line/arguments.html">Blender 3.6 命令行手册</a> <span class="sub">· docs.blender.org</span></li>
+<li><a href="https://docs.blender.org/manual/en/5.1/advanced/command_line/arguments.html">Blender 5.1 CLI</a> <span class="sub">· docs.blender.org</span></li>
+<li><a href="https://docs.blender.org/api/5.2/info_quickstart.html">Blender 5.2 API</a> <span class="sub">· docs.blender.org</span></li>
+<li><a href="https://docs.blender.org/api/main/bpy.ops.render.html">Blender 视口 API</a> <span class="sub">· docs.blender.org</span></li>
+<li><a href="https://docs.blender.org/manual/en/3.6/editors/3dview/viewport_render.html">Blender 视口渲染</a> <span class="sub">· docs.blender.org</span></li>
+<li><a href="https://www.ffmpeg.org/ffmpeg.html">FFmpeg / ffprobe 命令</a> <span class="sub">· www.ffmpeg.org</span></li>
+<li><a href="https://www.ffmpeg.org/documentation.html">FFmpeg / ffprobe 库</a> <span class="sub">· www.ffmpeg.org</span></li>
+<li><a href="https://ffmpeg.org/ffplay.html">FFmpeg / ffprobe 播放器</a> <span class="sub">· ffmpeg.org</span></li>
+<li><a href="https://wiki.inkscape.org/wiki/Using_the_Command_Line">Inkscape CLI</a> <span class="sub">· wiki.inkscape.org</span></li>
+<li><a href="https://inkscape.gitlab.io/extensions/documentation/tutorial/creating-objects.html">Inkscape 扩展</a> <span class="sub">· inkscape.gitlab.io</span></li>
+<li><a href="https://developers.figma.com/docs/code-connect/quickstart-guide/">Figma CLI</a> <span class="sub">· developers.figma.com</span></li>
+<li><a href="https://developers.figma.com/docs/rest-api/file-endpoints/">Figma REST</a> <span class="sub">· developers.figma.com</span></li>
+<li><a href="https://developers.figma.com/docs/plugins/api/figma/">Figma 插件</a> <span class="sub">· developers.figma.com</span></li>
+<li><a href="https://developers.figma.com/docs/plugins/">Figma 插件环境</a> <span class="sub">· developers.figma.com</span></li>
+<li><a href="https://developer.adobe.com/photoshop/uxp/scripting/">Photoshop UXP</a> <span class="sub">· developer.adobe.com</span></li>
+<li><a href="https://developer.adobe.com/photoshop/photoshop-api-docs">Photoshop 云端</a> <span class="sub">· developer.adobe.com</span></li>
+<li><a href="https://developer.adobe.com/photoshop/uxp/2022/ps-reference/media/executeasmodal">Photoshop 交互模式</a> <span class="sub">· developer.adobe.com</span></li>
+<li><a href="https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Customization/files/GUID-8675B657-8C15-4594-BDFB-644B66BD02D7.htm">AutoCAD 启动脚本</a> <span class="sub">· help.autodesk.com</span></li>
+<li><a href="https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-Customization/files/GUID-E6429154-36DF-4D84-8ABC-9FCA15B66158.htm">AutoCAD 接口表</a> <span class="sub">· help.autodesk.com</span></li>
+<li><a href="https://help.autodesk.com/cloudhelp/2025/ENU/AutoCAD-MAC-Core/files/GUID-4E7B8F05-5F36-4472-8B7D-276094844C3B.htm">AutoCAD 命令与对话框</a> <span class="sub">· help.autodesk.com</span></li>
+<li><a href="https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/Headless_FreeCAD.md">FreeCAD 控制台</a> <span class="sub">· github.com</span></li>
+<li><a href="https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/FreeCAD_Scripting_Basics.md">FreeCAD Python</a> <span class="sub">· github.com</span></li>
+<li><a href="https://files.openscad.org/documentation/manual/Using_OpenSCAD_in_a_command_line_environment.html">OpenSCAD 手册</a> <span class="sub">· files.openscad.org</span></li>
+<li><a href="https://files.openscad.org/documentation/manual/OpenSCAD_User_Manual.pdf#page=22">OpenSCAD 界面</a> <span class="sub">· files.openscad.org</span></li>
+<li><a href="https://ezdxf.readthedocs.io/en/stable/launcher.html">ezdxf CLI</a> <span class="sub">· ezdxf.readthedocs.io</span></li>
+<li><a href="https://ezdxf.readthedocs.io/en/stable/">ezdxf 库</a> <span class="sub">· ezdxf.readthedocs.io</span></li>
+<li><a href="https://docs.ifcopenshell.org/ifcconvert/usage.html">IfcOpenShell 转换</a> <span class="sub">· docs.ifcopenshell.org</span></li>
+<li><a href="https://docs.ifcopenshell.org/ifcopenshell-python/hello_world.html">IfcOpenShell Python</a> <span class="sub">· docs.ifcopenshell.org</span></li>
+<li><a href="https://docs.bonsaibim.org/guides/authoring/understanding_ifc/working_with_representations.html">IfcOpenShell Bonsai</a> <span class="sub">· docs.bonsaibim.org</span></li>
+<li><a href="https://docs.kicad.org/10.0/en/cli/cli.html">KiCad CLI</a> <span class="sub">· docs.kicad.org</span></li>
+<li><a href="https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/">KiCad IPC</a> <span class="sub">· dev-docs.kicad.org</span></li>
+<li><a href="https://dev-docs.kicad.org/en/apis-and-binding/ipc-api/for-addon-developers/">KiCad 版本限制</a> <span class="sub">· dev-docs.kicad.org</span></li>
+<li><a href="https://support.microsoft.com/en-us/office/lifecycle/command-line-switches-for-microsoft-office-products">PowerPoint / PPTX 启动</a> <span class="sub">· support.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/en-us/office/vba/api/powerpoint.shapes.addshape">PowerPoint / PPTX VBA</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/en-us/office/open-xml/presentation/how-to-insert-a-new-slide-into-a-presentation">PowerPoint / PPTX SDK</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/en-us/office/vba/api/powerpoint.slideshowsettings.run">PowerPoint / PPTX 放映</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/en-us/office/dev/scripts/develop/scripting-fundamentals">Excel / XLSX 脚本</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/en-us/office/open-xml/spreadsheet/how-to-insert-text-into-a-cell-in-a-spreadsheet">Excel / XLSX SDK</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/en-us/office/open-xml/open-xml-sdk-design-considerations">Excel / XLSX 文件 SDK 边界</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/hr-hr/office/dev/scripts/resources/add-ins-differences">Excel / XLSX 事件限制</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://learn.microsoft.com/en-us/javascript/api/office-scripts/excelscript/excelscript.application?view=office-scripts">Excel / XLSX 重算</a> <span class="sub">· learn.microsoft.com</span></li>
+<li><a href="https://help.libreoffice.org/latest/en-GB/text/shared/guide/start_parameters.html">LibreOffice CLI</a> <span class="sub">· help.libreoffice.org</span></li>
+<li><a href="https://api.libreoffice.org/examples/examples.html">LibreOffice SDK</a> <span class="sub">· api.libreoffice.org</span></li>
+<li><a href="https://api.libreoffice.org/docs/idl/ref/XPresentation_8idl_source.html">LibreOffice 放映</a> <span class="sub">· api.libreoffice.org</span></li>
+<li><a href="https://github.com/googleworkspace/cli/blob/main/skills/gws-slides/SKILL.md">Google Slides 社区 CLI</a> <span class="sub">· github.com</span></li>
+<li><a href="https://developers.google.com/workspace/slides/api/guides/add-shape">Google Slides API</a> <span class="sub">· developers.google.com</span></li>
+<li><a href="https://developers.google.com/workspace/slides/api/reference/rest/v1/presentations.pages/getThumbnail">Google Slides 缩略图</a> <span class="sub">· developers.google.com</span></li>
+<li><a href="https://docs.qgis.org/testing/en/docs/user_manual/processing/standalone.html?highlight=qgis_process">QGIS CLI</a> <span class="sub">· docs.qgis.org</span></li>
+<li><a href="https://docs.qgis.org/4.4/en/docs/pyqgis_developer_cookbook/vector.html">QGIS PyQGIS</a> <span class="sub">· docs.qgis.org</span></li>
+<li><a href="https://docs.qgis.org/3.44/en/docs/pyqgis_developer_cookbook/canvas.html">QGIS 画布</a> <span class="sub">· docs.qgis.org</span></li>
+<li><a href="https://www.mathworks.com/help/matlab/ref/matlabmacos.html">MATLAB 批处理</a> <span class="sub">· www.mathworks.com</span></li>
+<li><a href="https://www.mathworks.com/help/matlab/matlab-engine-for-python.html">MATLAB Engine</a> <span class="sub">· www.mathworks.com</span></li>
+<li><a href="https://github.com/ros2/ros2cli">ROS 2 CLI</a> <span class="sub">· github.com</span></li>
+<li><a href="https://github.com/ros2/rclpy">ROS 2 Python</a> <span class="sub">· github.com</span></li>
+<li><a href="https://github.com/ros2/rclcpp">ROS 2 C++</a> <span class="sub">· github.com</span></li>
+<li><a href="https://github.com/ros-visualization/rqt_graph">ROS 2 rqt_graph</a> <span class="sub">· github.com</span></li>
+<li><a href="https://arxiv.org/html/2606.24551v1">GUI vs. CLI，表 1–2</a> <span class="sub">· arxiv.org · 2606.24551v1</span></li>
+<li><a href="https://arxiv.org/html/2608.06370v1">The Bitter Lesson of Tool Calling，表 2</a> <span class="sub">· arxiv.org · 2608.06370v1</span></li>
+<li><a href="https://arxiv.org/html/2610.15765v1">DeskIF-Bench / ANIS，表 2、4</a> <span class="sub">· arxiv.org · 2610.15765v1</span></li>
+<li><a href="https://arxiv.org/abs/2606.03854">CLI-Anything: Towards Agent-Native Computer Use</a> <span class="sub">· arxiv.org · 2606.03854</span></li>
+<li><a href="https://arxiv.org/abs/2402.01030">Executable Code Actions Elicit Better LLM Agents</a> <span class="sub">· arxiv.org · 2402.01030</span></li>
+<li><a href="https://proceedings.neurips.cc/paper_files/paper/2024/file/5a7c947568c1b1328ccc5230172e1e7c-Paper-Conference.pdf">SWE-agent 的接口消融</a> <span class="sub">· proceedings.neurips.cc</span></li>
+<li><a href="https://arxiv.org/html/2612.19785v1">BlenderArena，表 5–7</a> <span class="sub">· arxiv.org · 2612.19785v1</span></li>
+<li><a href="https://arxiv.org/abs/2611.15789">VibePrevisBench: Evaluating Agentic Coding for 4D Scene Generation in Blender</a> <span class="sub">· arxiv.org · 2611.15789</span></li>
+<li><a href="https://arxiv.org/abs/2610.23986">BlenderWorld: Benchmarking Visual Agents for 3D Creation from Real-World References</a> <span class="sub">· arxiv.org · 2610.23986</span></li>
+<li><a href="https://www.anthropic.com/research/advanced-tool-use">Anthropic 程序化工具调用</a> <span class="sub">· www.anthropic.com</span></li>
+<li><a href="https://openai.com/index/harness-engineering/">OpenAI 工程案例</a> <span class="sub">· openai.com</span></li>
+<li><a href="https://arxiv.org/abs/2302.06590">The Impact of AI on Developer Productivity: Evidence from GitHub Copilot</a> <span class="sub">· arxiv.org · 2302.06590</span></li>
+<li><a href="https://arxiv.org/abs/2507.09089">Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity</a> <span class="sub">· arxiv.org · 2507.09089</span></li>
+<li><a href="https://metr.org/blog/2026-02-24-uplift-update/">2026 后续说明</a> <span class="sub">· metr.org</span></li>
+<li><a href="https://arxiv.org/abs/2601.13597v2">AI IDEs or Autonomous Agents?</a> <span class="sub">· arxiv.org · 2601.13597v2</span></li>
+<li><a href="https://arxiv.org/abs/2406.12045">τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains</a> <span class="sub">· arxiv.org · 2406.12045</span></li>
+<li><a href="https://arxiv.org/abs/2601.06112">ReliabilityBench: Evaluating LLM Agent Reliability Under Production-Like Stress Conditions</a> <span class="sub">· arxiv.org · 2601.06112</span></li>
+<li><a href="https://arxiv.org/abs/2604.00392v2">Beyond Task Completion</a> <span class="sub">· arxiv.org · 2604.00392v2</span></li>
+<li><a href="https://arxiv.org/abs/2609.34262">Maintaining Benchmarks Against Increasingly Capable Agents: Detection and Remediation of Unearned Passes</a> <span class="sub">· arxiv.org · 2609.34262</span></li>
+<li><a href="https://arxiv.org/abs/2407.01502">AI Agents That Matter</a> <span class="sub">· arxiv.org · 2407.01502</span></li>
+<li><a href="https://arxiv.org/abs/2603.20300">From Human Interfaces to Agent Interfaces: Rethinking Software Design in the Age of AI-Native Systems</a> <span class="sub">· arxiv.org · 2603.20300</span></li>
+<li><a href="https://arxiv.org/abs/2611.23243">Agent-Native Applications: A New Application Paradigm</a> <span class="sub">· arxiv.org · 2611.23243</span></li>
+<li><a href="https://developer.apple.com/documentation/appintents">Apple App Intents</a> <span class="sub">· developer.apple.com</span></li>
+<li><a href="https://modelcontextprotocol.io/specification/2025-06-18/server/tools">MCP Tools 规范</a> <span class="sub">· modelcontextprotocol.io</span></li>
+<li><a href="https://www.anthropic.com/engineering/code-execution-with-mcp">通过代码调用 MCP 工具</a> <span class="sub">· www.anthropic.com</span></li>
+<li><a href="https://openusd.org/release/intro.html">OpenUSD 层与组合</a> <span class="sub">· openusd.org</span></li>
+<li><a href="https://arxiv.org/html/2410.16464v3">Beyond Browsing，表 2</a> <span class="sub">· arxiv.org · 2410.16464v3</span></li>
+<li><a href="https://arxiv.org/abs/2609.38008">HybridCUA: Learning to Orchestrate GUI and CLI for Computer-Use Agents</a> <span class="sub">· arxiv.org · 2609.38008</span></li>
+<li><a href="https://arxiv.org/abs/2610.34298">Matched Capabilities, Different Behaviors: A Controlled Study of MCP and CLI Interfaces for Language Agents</a> <span class="sub">· arxiv.org · 2610.34298</span></li>
+<li><a href="https://arxiv.org/abs/2608.08654">The Scaffolding Matters More Than the Interface: A Controlled Comparison of MCP and CLI Tool Use Across Seven Agent Scaffoldings, Five Language Models, and One Software Task</a> <span class="sub">· arxiv.org · 2608.08654</span></li>
+<li><a href="https://docs.blender.org/api/5.2/bpy_extras.object_utils.html">world_to_camera_view</a> <span class="sub">· docs.blender.org</span></li>
+<li><a href="https://arxiv.org/abs/2612.11844">Coding2Anything 综述</a> <span class="sub">· arxiv.org · 2612.11844</span></li>
+<li><a href="https://arxiv.org/abs/2209.07753">Code as Policies</a> <span class="sub">· arxiv.org · 2209.07753</span></li>
+<li><a href="https://arxiv.org/abs/2307.05973">VoxPoser</a> <span class="sub">· arxiv.org · 2307.05973</span></li>
+<li><a href="https://arxiv.org/abs/2310.12931">Eureka</a> <span class="sub">· arxiv.org · 2310.12931</span></li>
+<li><a href="https://arxiv.org/abs/2609.30233">Coding Agents for Generalized TAMP</a> <span class="sub">· arxiv.org · 2609.30233</span></li>
+<li><a href="https://arxiv.org/abs/2307.15818">RT-2</a> <span class="sub">· arxiv.org · 2307.15818</span></li>
+<li><a href="https://arxiv.org/abs/2406.09246">OpenVLA</a> <span class="sub">· arxiv.org · 2406.09246</span></li>
+<li><a href="https://arxiv.org/html/2611.16872v1">ACE-CaP-0，第 4 节与表 1</a> <span class="sub">· arxiv.org · 2611.16872v1</span></li>
+<li><a href="https://proceedings.mlr.press/v270/li25c.html">SIMPLER</a> <span class="sub">· proceedings.mlr.press</span></li>
+<li><a href="https://metric-ai-lab.github.io/failbench/">FailBench</a> <span class="sub">· metric-ai-lab.github.io</span></li>
+<li><a href="https://arxiv.org/abs/2404.07972">OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments</a> <span class="sub">· arxiv.org · 2404.07972</span></li>
+</ol></details>
+</section>
+</main>
+<footer class="site-footer"><div class="wrap"><div>ASTRA BLENDER · Agent Native Software 研究综述 · 2026.12.16</div><div class="footer-links"><a href="#decision">回到核心结论 ↑</a><a href="index.html">制作与评测手册</a><a href="acceptance.html">四层验收</a><a href="coding2anything.html">研究地图 · 71 文献</a><a href="blender-pipeline.html">Blender 工程拆解</a><a href="gallery.html">样片与画质实验</a></div></div></footer>
+<script>
+const controls = document.querySelectorAll('button[data-x]');
+function showProjection(event) {
+  const shifted = event.currentTarget.dataset.x === '0.1';
+  controls.forEach(button => button.setAttribute('aria-pressed', String(button === event.currentTarget)));
+  document.getElementById('mark').setAttribute('transform', shifted ? 'translate(276 0)' : 'translate(340 0)');
+  document.getElementById('reading').textContent = shifted ? '≈ 512 px' : '≈ 640 px';
+}
+controls.forEach(button => button.addEventListener('click', showProjection));
+const apps = [...document.querySelectorAll('#matrix details')];
+const filters = ['domain','status','lookup','gap'].map(id=>document.getElementById(id));
+const expand = document.getElementById('expand');
+function matchesGap(row, gap) {
+  const {cli,api,ui} = row.dataset;
+  if (gap === 'baseline') return ui==='+';
+  if (gap === 'miss') return ui==='+' && api==='−';
+  if (gap === 'code') return ui==='+' && ['~','−'].includes(cli) && api==='+';
+  if (gap === 'host') return ui==='+' && ['~','−'].includes(api);
+  if (gap === 'no') return api==='−';
+  if (gap === 'all') return [ui,cli,api].every(v=>v==='+');
+  return true;
+}
+function updateExpand() {
+  expand.textContent = apps.every(a=>a.hidden || a.open) ? '全部收起' : '全部展开';
+}
+function filterSoftware() {
+  const [group,status,query,gap] = filters.map(input=>input.value.trim());
+  let count=0, shown=0;
+  for (const app of apps) {
+    const excluded = (group && app.dataset.group!==group) || (status && app.dataset.status!==status);
+    const rows = [...app.querySelectorAll('tbody tr')];
+    for (const row of rows) {
+      const text = app.dataset.name+' '+row.textContent;
+      row.hidden = excluded || !matchesGap(row,gap) || !text.toLowerCase().includes(query.toLowerCase());
+    }
+    const n = rows.filter(r=>!r.hidden).length;
+    app.hidden = !n;
+    app.open = filters.some(input=>input.value.trim()) ? n>0 : app.dataset.initial==='true';
+    shown += Number(n>0);
+    count += n;
+  }
+  document.getElementById('matches').textContent = count ? shown+' 个工具 · '+count+' 项功能' : '没有匹配项，请调整筛选';
+  updateExpand();
+}
+apps.forEach(app=>{
+  app.dataset.initial=String(app.open);
+  app.addEventListener('toggle',updateExpand);
+});
+expand.addEventListener('click',()=>{
+  const open = apps.some(app=>!app.hidden && !app.open);
+  apps.forEach(app=>{ if(!app.hidden) app.open=open; });
+  updateExpand();
+});
+filters.forEach(input=>input.addEventListener('input',filterSoftware));
+document.getElementById('clearFilters').addEventListener('click',()=>{
+  filters.forEach(input=>input.value='');
+  filterSoftware();
+});
+let closedBeforePrint = [];
+window.addEventListener('beforeprint',()=>{
+  closedBeforePrint = [...document.querySelectorAll('details:not([open])')];
+  closedBeforePrint.forEach(item=>item.open=true);
+});
+window.addEventListener('afterprint',()=>closedBeforePrint.forEach(item=>item.open=false));
+</script></body></html>

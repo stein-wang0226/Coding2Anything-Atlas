@@ -1,120 +1,1125 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Coding2Anything 制作与评测手册 · 暮潮</title>
+<link rel="stylesheet" href="report.css">
 <style>
-*{box-sizing:border-box}html{scroll-padding-top:76px}body{margin:0;background:#f7f6f0;color:#183639;font:16px/1.8 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-main,nav,header>div,footer>div{width:min(1140px,90%);margin:auto}a{color:#08645f;text-decoration-thickness:1px;text-underline-offset:4px}
-a:hover{color:#b75424}header,footer{background:#0d3034;color:#fff9ec}header>div{padding:56px 0;display:grid;grid-template-columns: .9fr 1.3fr;gap:5%;align-items:center}
-header a,footer a{color:#9ae9d1}h1,h2,h3{line-height:1.25;margin:.48em 0;letter-spacing:-.03em}
-h1{font-size:clamp(30px,3.5vw,49px)}h2{font-size:clamp(26px,3vw,38px)}h3{font-size:26px}header p{color:#d4e4df}
-video,img{display:block;width:100%}video{aspect-ratio:16/9;background:#102831}figure{margin:0}figcaption,.small{font-size:14px;margin-top:12px}
-nav{display:flex;gap:28px;align-items:center;padding:14px 0;position:sticky;top:0;background:#f7f6f0;overflow:auto;white-space:nowrap;border-bottom:1px solid #bbc8c4;z-index:1}
-nav a{text-decoration:none;font-weight:600;font-size:15px}section{padding:48px 0;border-bottom:1px solid #c6d1c9}
-.meta{font:600 13px/1.6 ui-monospace,monospace;color:#975025;letter-spacing:.09em;margin-top:18px}header .meta{color:#f3c27f}
-.grid,.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:46px 4%;margin-top:28px}
-article{display:flex;flex-direction:column;align-items:flex-start;min-width:0}.visual{width:100%;background:#fff}
-.visual img{aspect-ratio:1.65;object-fit:contain}.visual[href$="arcade.svg"]{background:#202123}.visual[href$="frame.png"]{background:#122c33}
-strong{color:#08645f}.files{display:flex;gap:9px 18px;flex-wrap:wrap;margin-top:auto;font-weight:600}.small a{color:#4e6364}
-p{margin:10px 0 18px}.intro{max-width:840px}.step{border-top:2px solid #26736a;padding:16px 0}.step b{font-size:19px}
-code,pre{font:14px/1.8 ui-monospace,Menlo,monospace}code{overflow-wrap:anywhere;background:#e5ece6;padding:2px 6px}pre{padding:20px;background:#123539;color:#fffae9;overflow:auto}
-summary{cursor:pointer;color:#0b6864;font-weight:600}details{padding:12px 0;border-top:1px dotted #adbbb8}
-table{border-collapse:collapse;width:100%;min-width:650px}td,th{padding:13px;text-align:left;border-bottom:1px solid #c4d1ca;vertical-align:top}th{background:#e7ede6}td:first-child{width:22%}
-.table{overflow:auto}aside{padding:18px 24px;background:#e5ede6;border-left:4px solid #067567;margin:20px 0}
-footer>div{padding:30px 0}footer a{margin-right:18px}
-@media(max-width:800px){header>div,.grid,.split{grid-template-columns:1fr;gap:28px}header>div,section{padding:28px 0}.visual img{aspect-ratio:auto}nav{gap:20px}}
-</style></head>
-<body><header><div><div><div class="meta">ASTRA BLENDER　/　2026.12.16</div>
+#sop { padding-top: 36px; --deep: #0e363a; --rust: #a45120; --sub: #4b6564; }
+#sop .sop-head, .sop-pager, .sop-buttons, .sop-docs { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+#sop .sop-head, .sop-pager { justify-content: space-between; }
+#sop .sop-head h2 { margin: 8px 0; font-size: clamp(22px, 2.5vw, 28px); }
+#sop .sop-layout { display: grid; grid-template-columns: minmax(268px, 30%) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 20px; }
+.choose {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 24px;
+  padding: 6px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.choose a {
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--ink-muted);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 9px 6px;
+  white-space: nowrap;
+  transition: background 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease);
+}
+.choose a:hover { background: rgba(255, 255, 255, 0.72); color: var(--ink); }
+.choose a[aria-current="true"] {
+  background: var(--hero-bg);
+  color: #fff6da;
+  box-shadow: var(--shadow-sm);
+}
+.sop-path {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+.sop-path a {
+  display: grid;
+  grid-template-columns: 34px 1fr 18px;
+  align-items: center;
+  gap: 0 8px;
+  padding: 13px 15px;
+  color: var(--ink);
+  line-height: 1.45;
+  text-decoration: none;
+  border-bottom: 1px solid #e3eae6;
+  position: relative;
+  transition: background 140ms var(--ease);
+}
+.sop-path li:last-child a { border-bottom: 0; }
+.sop-path a:hover { background: var(--surface-tint); color: var(--ink); }
+.sop-path a[aria-current="step"] { background: var(--deep); color: #ffffff; }
+.sop-path a::after { content: "↓"; grid-column: 3; grid-row: 1 / 3; font-size: 13px; color: var(--ink-subtle); }
+.sop-path li:last-child a::after { content: "✓"; }
+.sop-path a[aria-current="step"]::after { content: "→"; color: var(--accent-bright); }
+.sop-path span { grid-row: 1 / 3; font: 600 16px var(--font-mono); color: var(--rust); }
+.sop-path small { grid-column: 2; color: var(--sub); font: 12.5px/1.5 var(--font-mono); }
+.sop-path [aria-current="step"] span, .sop-path [aria-current="step"] small { color: var(--accent-bright); }
+.sop-panel {
+  padding: 24px 26px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+.sop-all .sop-panel + .sop-panel { margin-top: 16px; }
+.sop-panel h3 { margin: 0 0 12px; font-size: 21px; }
+.sop-panel h3 span { color: var(--rust); font: 600 13.5px var(--font-mono); }
+.sop-panel p { margin: 8px 0 14px; line-height: 1.7; }
+.sop-panel figure { margin: 14px 0; }
+.sop-panel figcaption { line-height: 1.6; margin-top: 8px; color: var(--sub); }
+.sop-panel img, .sop-panel video { max-height: 320px; object-fit: contain; background: #0f252c; border-radius: var(--radius-sm); }
+.sop-panel blockquote {
+  margin: 12px 0 16px;
+  padding: 14px 18px;
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-weight: 500;
+  color: var(--ink);
+}
+.sop-panel pre { margin: 12px 0; line-height: 1.6; padding: 14px 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sop-panel audio { width: 100%; margin: 8px 0; }
+.sop-docs {
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: 1px solid #e3eae6;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sop-docs b { color: var(--rust); font-size: 13px; letter-spacing: 0.04em; }
+.sop-pager { margin: 14px 0 4px; font-size: 14px; }
+.sop-pager small { font: 600 13px var(--font-mono); color: var(--sub); }
+#sop [hidden] { display: none; }
+#sop .filmstrip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+#sop .filmstrip button { padding: 3px; border-radius: var(--radius-sm); line-height: 1.6; font-size: 12.5px; }
+.filmstrip img { aspect-ratio: 16 / 9; border-radius: 4px; }
+#sop .sop-links { margin: 16px 0 0; font-size: 14.5px; }
+#sop .sop-steps { min-width: 0; }
+#sop .sop-all .sop-path { position: sticky; top: 68px; }
+#sop .sop-copy { color: var(--sub); font-size: 14px; margin: 10px 0 0; }
+.guide .sop-docs + details { margin-top: 14px; }
+.guide .sop-layout + .sop-docs { margin: 18px 0 10px; padding-top: 14px; }
+.guide .lab {
+  padding: 16px 18px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin: 14px 0;
+}
+.lab label { font-weight: 600; display: flex; gap: 12px; align-items: center; font-size: 14.5px; }
+.lab input { flex: 1; min-width: 0; height: 28px; }
+.lab output { display: block; font-variant-numeric: tabular-nums; margin: 8px 0; font-size: 14px; color: var(--ink); }
+.lab svg { width: 100%; display: block; background: #102f36; margin: 10px auto; max-height: 300px; border-radius: var(--radius-sm); }
+.inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.inputs img { aspect-ratio: 1.5; object-fit: contain; }
+.guide .deliver { display: flex; gap: 14px; flex-wrap: wrap; font-weight: 600; margin: 10px 0; }
+.guide img[src$=".svg"] { background: #1e2124; }
+.guide[data-case="trajectory"] img, .guide[data-case="showcase"] img { background: #f6f5ed; }
+.guide[data-case="lantern"] img, .guide[data-case="pavilion"] img { background: #e8e2d8; }
+.cross-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.cross-card {
+  display: block;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color 160ms var(--ease);
+}
+.cross-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-left-color: var(--accent); }
+.cross-card b { display: block; color: var(--ink); font-size: 16px; margin-bottom: 4px; }
+.cross-card span { display: block; color: var(--ink-muted); font-size: 13.5px; line-height: 1.6; }
+/* Macro Overview Band */
+.arch-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin: 20px 0 24px;
+  box-shadow: var(--shadow-sm);
+}
+.arch-card svg { width: 100%; display: block; min-width: 720px; }
+.mech-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 20px 0 28px;
+}
+.mech-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--brand);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.mech-item .step-tag {
+  font: 700 11px/1.4 var(--font-mono);
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  margin-bottom: 6px;
+}
+.mech-item b { display: block; font-size: 15.5px; color: var(--ink); margin-bottom: 6px; }
+.mech-item p { font-size: 13.5px; color: var(--ink-muted); line-height: 1.65; margin: 0; }
+.case-map td { vertical-align: middle; }
+.case-map .jump-links { display: flex; gap: 10px; flex-wrap: nowrap; white-space: nowrap; font-size: 13px; font-weight: 600; }
+@media (max-width: 960px) {
+  .mech-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 540px) {
+  .mech-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  #sop .sop-layout { display: block; }
+  .sop-path { margin-bottom: 16px; }
+  #sop .sop-all .sop-path { position: static; }
+  .sop-path a { grid-template-columns: 26px 1fr auto 16px; padding: 10px 12px; font-size: 14px; gap: 5px; }
+  .sop-path a::after { grid-column: 4; grid-row: 1; }
+  .sop-path span { font-size: 14px; grid-row: 1; }
+  .sop-path small { grid-column: 3; font-size: 12px; }
+  .sop-panel { padding: 18px; }
+  .sop-panel h3 { font-size: 19px; }
+  .choose { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .choose a { padding: 8px 4px; font-size: 13.5px; }
+  .cross-links { grid-template-columns: 1fr; }
+  #sop .filmstrip button { font-size: 11px; }
+}
+@media (max-width: 420px) {
+  .sop-path a { grid-template-columns: 24px 1fr 16px; padding: 8px 12px; gap: 0 4px; }
+  .sop-path span { grid-row: 1 / 3; }
+  .sop-path small { grid-column: 2; }
+  .sop-path a::after { grid-column: 3; grid-row: 1 / 3; }
+}
+@media print {
+  #sop .sop-panel[hidden], #sop .guide[hidden] { display: block; }
+  #sop .sop-layout { display: block; }
+  .sop-panel { break-inside: avoid; }
+  .sop-path, .sop-pager, #sop button { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="site-bar"><div class="wrap"><a class="site-brand" href="index.html">ASTRA BLENDER · C2A</a><div class="site-links" aria-label="站内报告切换"><a href="index.html" aria-current="page">制作与评测手册</a><a href="acceptance.html">四层验收</a><a href="agent-native-software.html">Agent Native 综述</a><a href="coding2anything.html">研究地图 · 71 文献</a><a href="blender-pipeline.html">Blender 工程拆解</a><a href="gallery.html">样片与画质实验</a></div></div></div>
+<header class="hero hero-split"><div class="wrap"><div><div class="eyebrow">ASTRA BLENDER · 2026.12.16</div>
 <h1>Coding2Anything<br>从镜头到设计提案</h1>
-<p>用同一个海上拱廊主题，追踪 Agent 如何把创意写成代码，再从设计文件里读回可核验的结果。</p>
-<a href="#cases">查看六类产物 ↓</a>　<a href="assessment.json">验收记录 6 / 6</a></div>
+<p>以同一个「海上拱廊 · 暮潮」主题贯穿 6 大领域，完整追踪 AI Agent 如何将创意写成可执行代码、产出原生工程文件，并从文件中回读出可核验的量化结果。</p>
+<div class="hero-actions"><a class="primary" href="#overview">实现架构与案例全览 ↓</a><a href="#sop">七步 SOP 实录 ↓</a><a href="#cases">六类交付物 ↓</a><a class="badge-pass" href="assessment.json">✓ 验收通过 6 / 6</a></div></div>
 <figure><video controls playsinline preload="none" poster="../artifacts/flight/frame.png" src="../outputs/flight/flight.mp4"></video>
-<figcaption>《暮潮》初版 · 播放完整 6 秒　<a href="../outputs/tidal/tidal.mp4">对照修订版</a></figcaption></figure></div></header>
-<nav><a href="#sop">制作原理</a><a href="#cases">案例与源文件</a><a href="#run">本地复现</a><a href="#judge">如何评测</a><a href="#research">代码与 GUI</a><a href="coding2anything.html">71 条文献 ↗</a></nav>
-<main><section id="sop"><div class="meta">01　/　WORKFLOW</div><h2>一句需求，怎样变成可编辑的作品？</h2>
-<p class="intro">以“沿水面穿过石拱，镜头先降后升，最后看到灯塔”为例。Agent 负责理解这句话、拆解任务和写程序。程序保存明确的坐标、曲线和材质，制作软件计算结果。最后，独立进程重开文件，检查目标有没有落实。</p>
-<div class="split">
-<div class="step"><b>01　固定输入</b><p>把创意写入<a href="../outputs/flight/flight.json">镜头表</a>。五个时刻各有位置、目标、滚转和焦距。第 3 个时刻为 0.57，映射到第 1 + round(0.57 × 143) = 83 帧，镜头高度 1.05，焦距 22 mm。</p></div>
-<div class="step"><b>02　创建真正的三维场景</b><p><a href="../pipeline/coast.py">场景代码</a>构造几何、海面和光照效果。<a href="../pipeline/motion.py">相机脚本</a>写入位移、四元数旋转和焦距关键帧。Blender 插值，近处石柱与远处灯塔因深度差产生不同的视差。</p></div>
-<div class="step"><b>03　逐帧求值和合成</b><p><a href="../pipeline/film.py">Python 命令</a>在本地加载 Blender 的 bpy 模块，无需打开桌面应用。Cycles 从三维场景渲染 144 张图。Pillow 再加柔光和暗角，FFmpeg 将编号 PNG 和音轨编码为 H.264 / AAC。位图产生于渲染和后期环节。</p></div>
-<div class="step"><b>04　复用和核验</b><p>从两套工程导出 144 行相机数据，绘图并生成可编辑 PPT。CAD 和建筑模型共用另设的概念柱网，灯罩单独参数化。它们沿用主题，未从影片反推真实工程尺寸。</p></div>
+<figcaption>《暮潮》初版 · 播放完整 6 秒（1280 × 720 · 24 fps）　·　<a href="../outputs/tidal/tidal.mp4">对照修订版《暮潮 II》</a></figcaption></figure></div></header>
+<nav class="toc" aria-label="本页目录"><div class="toc-inner"><span class="toc-label">目录</span><a href="#overview">00 实现架构与全览</a><a href="#sop">01 七步制作实录</a><a href="#cases">02 六类原生交付物</a><a href="#run">03 本地复现与改稿</a><a href="#judge">04 验收覆盖与边界</a><a href="#research">05 接口分工与调研</a></div></nav>
+<main>
+<section id="overview"><div class="eyebrow">00 / OVERVIEW</div><h2>实现方法、执行机制与六大案例</h2>
+<p class="lead">Code2Anything 的本质不是让大模型直接“画结果”，而是让 Agent 编写<strong>参数配置与本地程序</strong>，调用专业软件原生接口生成<strong>可编辑工程文件</strong>，再由独立进程回读文件做量化验收。</p>
+<div class="arch-card"><div class="scroll" style="border:0;box-shadow:none;margin:0;background:transparent">
+<svg viewBox="0 0 980 226" role="img" aria-label="Code2Anything 端到端实现架构：任务与约束经 Agent 转为 JSON 与适配器代码，由调度器按依赖顺序在隔离进程调用专业引擎生成原生文件，再经独立回读验收与 SHA-256 锁定发布，未通过则回传精确误差给 Agent">
+<defs><marker id="c2a-arr" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#0a6b62"/></marker><marker id="c2a-warn" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#a45120"/></marker></defs>
+<g fill="#ebf1ec" stroke="#9fb4ab" stroke-width="1.2">
+<rect x="8" y="20" width="156" height="96" rx="10"/>
+<rect x="196" y="20" width="166" height="96" rx="10"/>
+<rect x="394" y="20" width="184" height="96" rx="10" fill="#0c2e33" stroke="#0c2e33"/>
+<rect x="610" y="20" width="166" height="96" rx="10"/>
+<rect x="808" y="20" width="164" height="96" rx="10" fill="#f9ecda" stroke="#d5a670"/>
+</g>
+<g stroke="#0a6b62" stroke-width="2" fill="none" marker-end="url(#c2a-arr)">
+<path d="M164 68H194"/>
+<path d="M362 68H392"/>
+<path d="M578 68H608"/>
+<path d="M776 68H806"/>
+</g>
+<path d="M890 116V174H279V120" fill="none" stroke="#a45120" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#c2a-warn)"/>
+<g text-anchor="middle" font-family="PingFang SC, -apple-system, sans-serif">
+<text x="86" y="46" font-size="11.5" font-weight="700" fill="#a45120">STEP 1 · INPUT</text>
+<text x="86" y="70" font-size="16" font-weight="700" fill="#132c31">需求与约束</text>
+<text x="86" y="95" font-size="12.5" fill="#4b6564">自然语言 brief / 目标尺寸</text>
+
+<text x="279" y="46" font-size="11.5" font-weight="700" fill="#a45120">STEP 2 · AGENT</text>
+<text x="279" y="70" font-size="16" font-weight="700" fill="#132c31">编写参数与代码</text>
+<text x="279" y="95" font-size="12.5" fill="#4b6564">cases/*.json + c2a/*.py</text>
+
+<text x="486" y="46" font-size="11.5" font-weight="700" fill="#eab975">STEP 3 · RUNTIME</text>
+<text x="486" y="70" font-size="16" font-weight="700" fill="#ffffff">隔离进程调度执行</text>
+<text x="486" y="95" font-size="12.5" fill="#c8ded9">DAG 排序 · bpy / ezdxf / IFC</text>
+
+<text x="693" y="46" font-size="11.5" font-weight="700" fill="#a45120">STEP 4 · ARTIFACT</text>
+<text x="693" y="70" font-size="16" font-weight="700" fill="#132c31">原生工程与预览</text>
+<text x="693" y="95" font-size="12.5" fill="#4b6564">.blend / .dxf / .ifc / .stl / .pptx</text>
+
+<text x="890" y="46" font-size="11.5" font-weight="700" fill="#a45120">STEP 5 · VERIFY</text>
+<text x="890" y="70" font-size="16" font-weight="700" fill="#132c31">独立回读与清单</text>
+<text x="890" y="95" font-size="12.5" fill="#4b6564">数值断言 + SHA-256 原子发布</text>
+
+<rect x="404" y="156" width="360" height="34" rx="17" fill="#fffefb" stroke="#d5a670"/>
+<text x="584" y="178" font-size="13" font-weight="600" fill="#96411a">验收失败 → 阻断发布，返回精确误差与对象定位给 Agent</text>
+</g>
+</svg>
+</div></div>
+<div class="mech-grid">
+<div class="mech-item"><div class="step-tag">01 · 声明与依赖</div><b>配置驱动 + DAG 编排</b><p>任务参数写在 <code>cases/*.json</code>，通过 <code>depends</code> 声明依赖（如 PPT 自动等待 4 个上游交付物完成）。</p></div>
+<div class="mech-item"><div class="step-tag">02 · 环境隔离</div><b>一类软件一个解释器</b><p><code>c2a/worker.py</code> 为每个适配器拉起对应虚拟环境，避免 <code>bpy</code>、<code>ezdxf</code>、<code>ifcopenshell</code> 版本冲突。</p></div>
+<div class="mech-item"><div class="step-tag">03 · 原子交付</div><b>先暂存回读，通过才发布</b><p>所有产物先落盘临时目录，调用 <code>verify()</code> 重开原生文件校验，全部通过才写入 <code>receipt.json</code> 并发布。</p></div>
+<div class="mech-item"><div class="step-tag">04 · 闭环防漂移</div><b>SHA-256 锁定 + 明确改稿入口</b><p>改参数请重跑 <code>c2a build</code>，手改原生文件请另存；直接篡改已交付文件会被哈希校验立即拦截。</p></div>
 </div>
-<a href="blender-pipeline.html">查看三维线框、原始帧、后期与动画 SOP →</a>　<a href="gallery.html">浏览原动画项目 →</a></section>
-<section id="cases"><div class="meta">02　/　DELIVERABLES</div><h2>六类产物，逐个打开检查</h2>
-<p>点击预览可放大。需要改参数时先看任务 JSON，需要手工调细节时打开对应的原生文件。</p>
-<div class="grid"><article id="flight">
+<h3>六大真实案例一图速览（同一「暮潮」主题，覆盖 6 种专业格式）</h3>
+<div class="scroll"><table class="case-map"><thead><tr><th>案例与领域</th><th>底层工具 / 适配器</th><th>原生交付物</th><th>核心自动化回读校验</th><th>快速跳转</th></tr></thead><tbody>
+<tr><td><b>01 · 暮潮穿越</b><br><span class="sub">三维动画 · flight</span></td><td>Blender <code>bpy</code> + FFmpeg<br><code>c2a/film.py</code></td><td><code>flight.blend</code> · <code>flight.mp4</code> · 第 83 帧</td><td>重渲第 83 帧、核对 5 组相机关键帧、全量解码 144 帧 / 24 fps</td><td><div class="jump-links"><a href="#sop-flight">七步 SOP</a><a href="#flight">交付物</a></div></td></tr>
+<tr><td><b>02 · 两版运镜对照</b><br><span class="sub">科研绘图 · trajectory</span></td><td><code>bpy</code> 采集 + Matplotlib<br><code>c2a/science.py</code></td><td><code>flight/tidal.csv</code> · <code>SVG</code> · <code>PDF</code></td><td>逐帧提取两版 144 帧世界矩阵与焦距，核对最大绝对差为 0</td><td><div class="jump-links"><a href="#sop-trajectory">七步 SOP</a><a href="#trajectory">交付物</a></div></td></tr>
+<tr><td><b>03 · 拱廊立面与柱网</b><br><span class="sub">二维 CAD · arcade</span></td><td><code>ezdxf</code>（R2010）<br><code>c2a/cad.py</code></td><td><code>arcade.dxf</code> · <code>arcade.svg</code></td><td>重开 DXF 核对 73 实体、8 个柱心坐标、7,260 与 21,000 mm 标注</td><td><div class="jump-links"><a href="#sop-arcade">七步 SOP</a><a href="#arcade">交付物</a></div></td></tr>
+<tr><td><b>04 · 滨水遮阳廊</b><br><span class="sub">建筑 BIM · pavilion</span></td><td>IfcOpenShell + Blender<br><code>c2a/architecture.py</code></td><td><code>pavilion.ifc</code> · <code>pavilion.blend</code></td><td>复用 CAD 柱网转米制，校验 IFC4 62 个构件、8 根柱及网格化</td><td><div class="jump-links"><a href="#sop-pavilion">七步 SOP</a><a href="#pavilion">交付物</a></div></td></tr>
+<tr><td><b>05 · 青釉螺旋灯罩</b><br><span class="sub">工业设计 · lantern</span></td><td>Blender <code>BMesh</code><br><code>c2a/design.py</code></td><td><code>shade.blend</code> · <code>shade.stl</code></td><td>重导入 STL 检查 120,960 面流形封闭、法向一致、高 160 mm</td><td><div class="jump-links"><a href="#sop-lantern">七步 SOP</a><a href="#lantern">交付物</a></div></td></tr>
+<tr><td><b>06 · 暮潮设计提案</b><br><span class="sub">演示文稿 · showcase</span></td><td>Artifact Tool + LibreOffice<br><code>c2a/slides.py</code></td><td><code>showcase.pptx</code> · <code>PDF</code> · 4 页图</td><td>解包核对 4 页可编辑文字、内嵌表格与折线图 5 个关键帧高度</td><td><div class="jump-links"><a href="#sop-showcase">七步 SOP</a><a href="#showcase">交付物</a></div></td></tr>
+</tbody></table></div>
+<aside><b>快速上手执行方式：</b>在项目根目录运行 <code>python3 -B -m c2a verify all</code> 复验交付清单，运行 <code>python3 -B -m c2a judge all --automatic</code> 执行独立四层检查，或用 <code>python3 -B -m c2a build all --out work/demo1</code> 从零按依赖顺序重建整套产物（详见 <a href="#run">第 03 节本地复现</a> 与 <a href="acceptance.html">四层验收实录</a>）。</aside>
+</section>
+<section id="sop"><div class="eyebrow">01 / WORKFLOW</div>
+<div class="choose" role="group" aria-label="切换六大领域制作流程">
+<a href="#sop-flight" aria-current="true">Blender 动画</a>
+<a href="#sop-arcade" aria-current="false">CAD 制图</a>
+<a href="#sop-showcase" aria-current="false">PPT 演示</a>
+<a href="#sop-trajectory" aria-current="false">科研绘图</a>
+<a href="#sop-pavilion" aria-current="false">建筑 BIM</a>
+<a href="#sop-lantern" aria-current="false">工业设计</a>
+</div>
+<div id="sop-flight" class="guide" data-case="flight">
+<div class="sop-head"><h2>Blender：6 秒三维动画制作流程</h2>
+<button class="expand" id="sop-expand" aria-pressed="false">展开全部步骤</button></div>
+<p>Codex 写程序，Blender 搭建三维场景、计算相机运动并逐帧渲染，FFmpeg 合成音画。<b>点击任一步，看它实际生成了什么。</b></p>
+<div class="sop-layout">
+<ol class="sop-path" aria-label="Blender 七步制作流程">
+<li><a href="#sop-prompt"><span>01</span><b>自然语言需求</b><small>Prompt → brief</small></a></li>
+<li><a href="#sop-code"><span>02</span><b>Agent 编写程序</b><small>Python + JSON</small></a></li>
+<li><a href="#sop-bpy"><span>03</span><b>Blender 执行 bpy</b><small>3D 场景 + 6 帧预览</small></a></li>
+<li><a href="#sop-blend"><span>04</span><b>保存三维工程</b><small>flight.blend</small></a></li>
+<li><a href="#sop-png"><span>05</span><b>逐帧渲染与后期</b><small>144 张 PNG</small></a></li>
+<li><a href="#sop-mux"><span>06</span><b>FFmpeg 合成音画</b><small>PNG + WAV → MP4</small></a></li>
+<li><a href="#sop-mp4"><span>07</span><b>播放与验收</b><small>MP4 + 两份 JSON</small></a></li>
+</ol>
+<div class="sop-steps">
+<div id="sop-prompt" class="sop-panel" tabindex="-1">
+<h3><span>01 / 07　</span>把创意变成镜头任务</h3>
+<blockquote>“日落时沿海面穿越古老的拱廊，让远处灯塔从石柱后显现。靛蓝色石材，琥珀色夕阳，缓慢收尾。”</blockquote>
+<p>这是本片配置里保存的 <code>brief</code>。Codex 从中提取三个要求，前景石柱先遮住远景、相机贴近海面、片尾抬升露出灯塔。再把制作预算定为横屏 720p、6 秒、每秒 24 帧。</p>
+<figure><a href="../outputs/flight/flight.jpg"><img src="../outputs/flight/flight.jpg" alt="暮潮最终成片十二个时刻的抽帧拼图"></a><figcaption>先看目标效果。这 12 格取自最终 MP4，按从左到右、从上到下的顺序阅读。第一步实际写下的是文字需求。</figcaption></figure>
+<details><summary>如何验证这一步</summary><p>对照需求与成片，确认相机沿海面前进、灯塔从遮挡后显现、结尾减速。三项都需要观看画面判断。</p></details>
+<div class="sop-docs"><b>产物与源码</b><a href="../outputs/flight/flight.json">需求原文 · flight.json</a><a href="../.agents/skills/blender-story/SKILL.md">Agent 制作规范</a></div>
+</div>
+<div id="sop-code" class="sop-panel" tabindex="-1">
+<h3><span>02 / 07　</span>把“贴近海面”写成坐标</h3>
+<p><b>输入</b>　上一步的文字要求。Agent 在 JSON 中写下 5 组相机关键帧，用 Python 定义放什么物体、怎么建、从哪里拍。修改 brief 后，Agent 还需要同步改动程序或数值。</p>
+<pre>"width": 1280, "height": 720,
+"seconds": 6, "fps": 24,
+"samples": 5, "scene": "flight"</pre>
+<p><b>第 3 个关键帧</b>　镜头表原始行 <code>[0.57, 0.35, 10, 1.05, 0.4, 2.2, -3, 22]</code> 对应第 83 帧。相机位于 (0.35, 10, 1.05)，瞄准 (0.4, 24, 2.2)，滚转 −3°，焦距 22 mm。</p>
+<pre>from coast import build, overlay</pre>
+<p>这是 <code>flight.py</code> 的实际导入语句。造型和后期在共享的 <a href="../pipeline/coast.py">coast.py</a>，镜头与插值关键帧在 <a href="../pipeline/motion.py">motion.py</a>。复做时需要一起保留。</p>
+<details><summary>如何验证这一步</summary><p>按关键帧时间计算 1 + round(0.57 × 143) = 83。对照 <a href="../artifacts/trajectory/flight.csv">相机 CSV</a> 的第 83 帧，m23 应约为 1.05，lens_mm 应为 22。</p></details>
+<div class="sop-docs"><b>产物与源码</b><a href="../outputs/flight/flight.json">镜头表 JSON</a><a href="../outputs/flight/flight.py">场景入口 PY</a><a href="../pipeline/film.py">动画主程序</a></div>
+</div>
+<div id="sop-bpy" class="sop-panel" tabindex="-1">
+<h3><span>03 / 07　</span>让 Python 调用 Blender 建模</h3>
+<p><b>输入</b>　脚本与配置。项目 Python 导入 <code>bpy</code>，调用场景的 <code>build()</code>。代码创建海面和岛屿，沿 Y 轴放置四道拱门，再给相机写入位置、旋转和焦距关键帧。</p>
+<pre>perspective(c)
+for y in (-5, 2, 9, 16):
+    gate(y)</pre>
+<figure><a href="../outputs/flight/flight.preview.jpg"><img src="../outputs/flight/flight.preview.jpg" alt="六张低成本预览组成的接触表"></a><figcaption>正式出片前的试拍。按时间取 6 帧，每帧 512 × 288、每像素 1 次采样。预览时刻与 5 个相机关键帧分开设置。</figcaption></figure>
+<p>先看拱门有没有挡住视线、灯塔出现得是否合时。预览模式仅保存拼图，正式运行会重新创建内存里的场景并保存工程。</p>
+<details><summary>如何验证这一步</summary><p>打开六格预览，从左到右看前进方向、遮挡和灯塔位置。抽帧只能筛查构图，平滑度要等完整播放后确认。</p></details>
+<div class="sop-docs"><b>产物与源码</b><a href="../outputs/flight/flight.preview.jpg">六帧预览 JPG</a><a href="../pipeline/coast.py">建模代码</a><a href="#flight-run">试拍命令</a></div>
+</div>
+<div id="sop-blend" class="sop-panel" tabindex="-1">
+<h3><span>04 / 07　</span>看见同一帧的三种状态</h3>
+<p><b>输入</b>　正式运行时建好的场景。<code>bpy.ops.wm.save_as_mainfile()</code> 将网格、材质、摄影机和动画保存到 .blend。渲染直接沿用内存中的场景，后续也能重开工程改机位。</p>
+<div class="sop-buttons" role="group" aria-label="第 11 帧成像过程"><button data-view="wire" aria-pressed="true">① 三维线框</button><button data-view="raw" aria-pressed="false">② 原始渲染</button><button data-view="post" aria-pressed="false">③ 后期 PNG</button></div>
+<figure><a id="shot-link" href="assets/flight-wire.png"><img id="shot" src="assets/flight-wire.png" alt="第 11 帧线框诊断图"></a><figcaption id="shot-caption" aria-live="polite">第 11 帧 · 0.417 秒。临时替换材质来显示网格，主网格有 52,998 个顶点。线框只用来解释建模。</figcaption></figure>
+<p>三张图都取自同一视角。工程保存了三维内容，Pillow 柔光、暗角和合成音乐留给后续程序处理。</p>
+<details><summary>如何验证这一步</summary><p>重开 flight.blend，切到相机视角，在第 11 帧对照原始渲染，再跳到第 83 帧看视差。检查原工程也可运行 <code>python3 -B -m c2a verify flight</code>。</p></details>
+<div class="sop-docs"><b>产物与源码</b><a href="../outputs/flight/flight.blend">下载可编辑 BLEND</a><a href="../pipeline/inspect_geometry.py">网格检查代码</a><a href="blender-pipeline.html#model">展开建模原理</a></div>
+</div>
+<div id="sop-png" class="sop-panel" tabindex="-1">
+<h3><span>05 / 07　</span>五个关键帧怎样变成 144 张图？</h3>
+<p><b>输入</b>　同一个动画场景。Blender 为每个时刻插值相机状态，Cycles 每次从三维几何重新成像。Pillow 读取临时 <code>raw.png</code>，添加柔光和暗角，再保存编号 PNG。</p>
+<div class="filmstrip" role="group" aria-label="选择一个关键帧查看实际工作文件"><button data-frame="第 1 帧 · 0.000 秒 · 高度 3.8 · 27 mm · 00000.png" aria-pressed="false"><img src="assets/flight/00000.png" alt="">第 1 帧</button>
+<button data-frame="第 41 帧 · 1.667 秒 · 高度 1.6 · 24 mm · 00040.png" aria-pressed="false"><img src="assets/flight/00040.png" alt="">第 41 帧</button>
+<button data-frame="第 83 帧 · 3.417 秒 · 高度 1.05 · 22 mm · 00082.png" aria-pressed="true"><img src="assets/flight/00082.png" alt="">第 83 帧</button>
+<button data-frame="第 115 帧 · 4.750 秒 · 高度 1.9 · 25 mm · 00114.png" aria-pressed="false"><img src="assets/flight/00114.png" alt="">第 115 帧</button>
+<button data-frame="第 144 帧 · 5.958 秒 · 高度 3 · 28 mm · 00143.png" aria-pressed="false"><img src="assets/flight/00143.png" alt="">第 144 帧</button></div>
+<figure><a id="png-link" href="assets/flight/00082.png"><img id="png-frame" src="assets/flight/00082.png" alt="第 83 帧后期 PNG"></a><figcaption id="png-caption" aria-live="polite">第 83 帧 · 3.417 秒 · 高度 1.05 · 22 mm · 00082.png</figcaption></figure>
+<p>6 × 24 = 144。场景帧号从 1 起，PNG 从 0 起。点击上方 5 张实帧切换，点击大图打开原 PNG。全序列在原项目 <code>work/flight/00000.png</code> 至 <code>00143.png</code>。</p>
+<details><summary>如何验证这一步</summary><p>核对文件号 00000–00143 连续、分辨率一致。已读回本机完整序列，144 张均为 1280 × 720。用上方 5 张 PNG 抽查关键位置的光晕和暗角。</p></details>
+<div class="sop-docs"><b>产物与源码</b><a href="blender-pipeline.html#trace">查看逐帧相机读数</a><a href="../artifacts/trajectory/flight.csv">相机 CSV</a><a href="../pipeline/film.py">渲染代码</a></div>
+</div>
+<div id="sop-mux" class="sop-panel" tabindex="-1">
+<h3><span>06 / 07　</span>把图片和声音放上同一条时间轴</h3>
+<p><b>输入</b>　144 张后期 PNG 和独立生成的配乐。<a href="../pipeline/score.py">score.py</a> 通过 NumPy 合成 6 秒、48 kHz 的立体声 WAV。可以先听这条未压缩的原声。</p>
+<audio controls preload="none" src="assets/flight/score.wav" aria-label="暮潮原始立体声配乐"></audio>
+<p><b>编码</b>　FFmpeg 每秒读 24 张图，以 H.264 压缩画面、AAC 压缩音频，将两条流封装为一个 MP4。下面是等价命令，输出改到新文件名。</p>
+<pre>ffmpeg -framerate 24 -i work/flight/%05d.png \
+  -i work/flight/score.wav -af apad -t 6 \
+  -c:v libx264 -crf 16 -pix_fmt yuv420p \
+  -movflags +faststart -c:a aac -b:a 192k \
+  work/flight/reencode.mp4</pre>
+<p>该命令使用原项目的完整工作帧，报告只附 5 张样本。换机器请用下方复现命令重新生成整套工作帧和音轨。</p>
+<details><summary>如何验证这一步</summary><p>检查 WAV 与 MP4 中音视频流时长均为 6 秒，试听有无截断。<a href="../outputs/flight/flight.check.json">编码记录</a>包含帧率、声道采样率与编码名称。</p></details>
+<div class="sop-docs"><b>产物与源码</b><a href="assets/flight/score.wav">配乐 WAV</a><a href="../outputs/flight/flight.mp4">合成后 MP4</a><a href="../pipeline/film.py">音画合成代码</a></div>
+</div>
+<div id="sop-mp4" class="sop-panel" tabindex="-1">
+<h3><span>07 / 07　</span>看完整成片，核对交付记录</h3>
+<figure><video controls playsinline preload="metadata" poster="assets/flight/00082.png" src="../outputs/flight/flight.mp4" aria-label="暮潮六秒成片"></video><figcaption>《暮潮》初版 · 1280 × 720 · 24 fps · 6 秒 · H.264 + AAC</figcaption></figure>
+<p><b>技术检查</b>　<a href="../pipeline/verify.py">verify.py</a> 读取音视频流并完整解码，确认 144 帧、画布尺寸和时长。<a href="../pipeline/audit.py">audit.py</a> 另用缩小的灰度帧检查异常。</p>
+<p><b>本片实测</b>　黑帧 0，连续重复帧 0，超阈值变化 0。镜头是否穿模、构图是否好看，还要看片确认。要调运镜，请回到第 2 步改参数或另存 .blend 再编辑。</p>
+<details><summary>如何验证这一步</summary><p>在项目根目录执行 <code>python3 -B -m c2a verify flight</code> 对照源工程、相机与成片，再看一遍视频。要排查黑帧与跳变，核对下方逐帧检查 JSON。</p></details>
+<div class="sop-docs"><b>产物与源码</b><a href="../outputs/flight/flight.mp4">成片 MP4</a><a href="../outputs/flight/flight.check.json">格式检查 JSON</a><a href="../outputs/flight/flight.audit.json">逐帧检查 JSON</a></div>
+</div>
+<div class="sop-pager"><button class="return" id="sop-return">↑ 流程</button><button class="back" id="sop-back">← 上一步</button><small id="sop-position">01 / 07</small><button class="forward" id="sop-forward">下一步 →</button></div>
+</div></div>
+<p class="sop-links"><b>想改哪一部分？</b>　<a href="#sop-code">重写镜头参数</a>　<a href="#sop-blend">编辑三维工程</a>　<a href="#sop-png">看 PNG 序列</a>　<a href="#sop-mux">单听配乐</a>　<a href="#sop-mp4">播放成片</a></p>
+<p class="sop-copy">原项目 <code>outputs/flight/</code> 保留 8 个交付文件。<code>pipeline/</code> 保存共享代码，<code>work/flight/</code> 保存可再生成的工作帧与音轨。网页在 <code>docs/assets/flight/</code> 附 5 张原始工作帧和一份 WAV。</p>
+<details id="flight-run"><summary>复现完整版 SOP，先预览 6 帧，再生成 144 帧与成片</summary>
+<p>先按 <a href="../README.md">环境说明</a> 安装依赖。在项目根目录打开终端。下面的命令创建独立副本，沿用原场景模块。这里用的是 Python 的 <code>import bpy</code>，无需打开 Blender 桌面窗口，也没有逐帧请求大模型。</p>
+<pre>name=$(mktemp -d outputs/flight_run_XXXXXX)
+cfg="$name/${name##*/}.json"
+cp outputs/flight/flight.py "$name/"
+cp outputs/flight/flight.json "$cfg"
+work/env/bin/python pipeline/film.py "$cfg" --preview</pre>
+<p>打开新目录里的 <code>.preview.jpg</code> 检查构图。确认后在同一终端执行以下两行，得到工程、成片、抽帧图及两份检查记录。</p>
+<pre>work/env/bin/python pipeline/film.py "$cfg"
+work/env/bin/python pipeline/audit.py "$cfg"</pre>
+<p>如果只想快速确认原工程还能渲染，可以在新目录运行 <code>python3 -B -m c2a build flight --out work/flight_check1</code>。这只重渲第 83 帧并检查已有视频。完整重建从代码开始，请另外保存自己手改过的工程。</p></details>
+<p class="sop-links"><a href="blender-pipeline.html#model">深入看拱门建模实验 →</a>　<a href="blender-pipeline.html#trace">拖动 144 帧时间轴 →</a>　<a href="gallery.html">浏览动画项目 →</a></p></div>
+<div class="guide" data-case="arcade" id="sop-arcade" hidden>
+<div class="sop-head"><h2>CAD：参数化拱廊出图流程</h2><button class="expand" aria-pressed="false">展开全部步骤</button></div>
+<p>拱廊立面与柱网　·　ezdxf　·　<a href="#sop-arcade-7">直接看验收结果 →</a></p>
+<div class="sop-layout"><ol class="sop-path" aria-label="CAD 七步制作流程">
+<li><a href="#sop-arcade-1"><span>01</span><b>确定出图要求</b><small>立面 + 柱网</small></a></li>
+<li><a href="#sop-arcade-2"><span>02</span><b>设置尺寸</b><small>arcade.json</small></a></li>
+<li><a href="#sop-arcade-3"><span>03</span><b>绘制立面</b><small>ARC + LINE</small></a></li>
+<li><a href="#sop-arcade-4"><span>04</span><b>绘制平面</b><small>8 个柱心</small></a></li>
+<li><a href="#sop-arcade-5"><span>05</span><b>写入工程图</b><small>arcade.dxf</small></a></li>
+<li><a href="#sop-arcade-6"><span>06</span><b>导出浏览图</b><small>arcade.svg</small></a></li>
+<li><a href="#sop-arcade-7"><span>07</span><b>回读与验收</b><small>73 个实体</small></a></li>
+</ol><div class="sop-steps">
+<div class="sop-panel" id="sop-arcade-1" tabindex="-1">
+<h3><span>01 / 07　</span>一张图里看清拱门和柱子</h3>
+<p>在同一张图上画正立面和柱网平面。左侧表达拱门的造型，右侧标出柱子的位置。下图来自真实 DXF。</p>
+<figure><a href="../artifacts/arcade/arcade.svg"><img loading="lazy" src="../artifacts/arcade/arcade.svg" alt="拱廊立面与柱网 · 点击打开实际交付预览"></a><figcaption>拱廊立面与柱网 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>想整体调整柱距，请改参数文件。只想移一条线，可以另存 DXF 后直接编辑。</p>
+<details><summary>如何验证这一步</summary><p>检查两幅图都能读到尺寸，确认图纸注明单位 mm。</p></details>
+<div class="sop-docs"><b>立面 + 柱网</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="#arcade">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-arcade-2" tabindex="-1">
+<h3><span>02 / 07　</span>四条轴线为什么只有三段柱距？</h3>
+<p>四条纵向轴线之间有三个间隔。试着拖动柱距，观察总长怎样变化。横向跨度保持 7,260 mm。</p>
+<div class="lab" data-lab="pitch"><label>柱距（毫米）<input type="range" min="5000" max="9000" step="250" value="7000"></label><output></output><svg viewBox="0 0 640 235" role="img" aria-label="柱距（毫米）图解"></svg><button type="button">恢复原值</button></div>
+<p><strong>改哪里　</strong>在 arcade.json 中修改 pitch。axes 控制轴线数，span 控制横向跨度。</p>
+<details><summary>如何验证这一步</summary><p>原设计总长为 (4 − 1) × 7,000 = 21,000 mm。拖动只影响示意图。</p></details>
+<div class="sop-docs"><b>arcade.json</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="#arcade">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-arcade-3" tabindex="-1">
+<h3><span>03 / 07　</span>用圆弧和接缝构造拱券</h3>
+<p>ezdxf 先画 4 条同心半圆弧，再按角度画石块分缝。图中左侧的拱门由可编辑实体组成。</p>
+<pre>inner = span / 2 - ring
+# 7,260 / 2 − 380 = 3,250 mm
+m.add_arc((0, rise), inner, 0, 180)</pre>
+<p><strong>改哪里　</strong>rise 决定起拱高度，ring 影响半径，segments 控制分段数。</p>
+<details><summary>如何验证这一步</summary><p>本例分成 35 段，共有 36 条径向接缝。回读 DXF 应得到 4 个 ARC。</p></details>
+<div class="sop-docs"><b>ARC + LINE</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="#arcade">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-arcade-4" tabindex="-1">
+<h3><span>04 / 07　</span>把每根柱子放在轴线交点</h3>
+<p>每道轴线两侧各放 1 根柱子。程序用闭合多段线绘制截面，把它们放在 PIERS 图层。</p>
+<pre>X / mm    8200   15200   22200   29200
+Y / mm       0    7260</pre>
+<p><strong>改哪里　</strong>平面图从图纸横坐标 8,200 mm 处开始，偏移只为让开立面。</p>
+<details><summary>如何验证这一步</summary><p>切到 PIERS 图层，应看到 4 × 2 个闭合矩形。检查实际中心位置，不能只数个数。</p></details>
+<div class="sop-docs"><b>8 个柱心</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="#arcade">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-arcade-5" tabindex="-1">
+<h3><span>05 / 07　</span>让尺寸保留为标注对象</h3>
+<p>写入毫米单位、图层和两个 DIMENSION，保存为 DXF R2010。文字、圆弧和尺寸仍能分开选择。</p>
+<div class="deliver"><a href="../artifacts/arcade/arcade.dxf">分层 DXF</a><a href="../artifacts/arcade/arcade.svg">图纸 SVG</a></div><figure><a href="../artifacts/arcade/arcade.svg"><img loading="lazy" src="../artifacts/arcade/arcade.svg" alt="拱廊立面与柱网 · 文件预览"></a><figcaption>拱廊立面与柱网 · 文件预览</figcaption></figure>
+<p><strong>改哪里　</strong>在 CAD 中点选标注检查端点。改动源参数后应重新生成并回读。</p>
+<details><summary>如何验证这一步</summary><p>50 条直线、15 条多段线、4 条圆弧、2 个标注和 2 个文字对象，合计 73 个实体。</p></details>
+<div class="sop-docs"><b>arcade.dxf</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="#arcade">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-arcade-6" tabindex="-1">
+<h3><span>06 / 07　</span>为什么 SVG 看得见尺寸却读不到标注？</h3>
+<p>重新打开 DXF 后，将图元投影到 420 × 165 mm 的纸面。此版本 SVG 将文字和尺寸线转换成路径。</p>
+<figure><a href="../artifacts/arcade/arcade.svg"><img loading="lazy" src="../artifacts/arcade/arcade.svg" alt="拱廊立面与柱网 · 点击打开实际交付预览"></a><figcaption>拱廊立面与柱网 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>在浏览器放大看图。若要改工程尺寸，请回到 DXF 或尺寸 JSON。</p>
+<details><summary>如何验证这一步</summary><p>对照左右两幅图，检查线型、文字和标注是否被裁切。纸张尺寸与实际构件尺寸要分开。</p></details>
+<div class="sop-docs"><b>arcade.svg</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="#arcade">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-arcade-7" tabindex="-1">
+<h3><span>07 / 07　</span>尺寸错 50 mm，能发现吗？</h3>
+<p>检查器重新打开 DXF，检查毫米单位、图纸审计、柱心坐标和两个标注。</p>
+<pre>python3 -B -m c2a verify arcade</pre><b>本次回读结果</b><pre>{
+  "entities": 73,
+  "dimensions_mm": [
+    7260,
+    21000
+  ],
+  "piers": 8
+}</pre><a href="assessment.json">查看完整记录</a>
+<p><strong>改哪里　</strong>若跨度不符，先核对 span 和图纸单位，再看标注引用的端点。</p>
+<details><summary>如何验证这一步</summary><p>项目的负例测试把预期跨度增加了 50 mm。即使 DXF 能打开，尺寸检查也会拒绝。</p></details>
+<div class="sop-docs"><b>73 个实体</b><a href="../cases/arcade.json">参数</a><a href="../c2a/cad.py">代码</a><a href="../artifacts/arcade/receipt.json">文件清单</a></div>
+</div>
+<div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
+</div></div>
+<div class="sop-docs"><b>交付文件</b><a href="../artifacts/arcade/arcade.dxf">分层 DXF</a><a href="../artifacts/arcade/arcade.svg">图纸 SVG</a><a href="../artifacts/arcade/receipt.json">校验清单</a></div>
+<details><summary>在项目根目录重建并验证拱廊立面与柱网</summary><p>下列命令从现有配置重建单个案例。需要先按 <a href="../README.md">README</a> 配置环境，每次使用新的输出目录。页面内的交互只用于观察，实际改稿要编辑参数或源码。</p>
+<pre>python3 -B -m c2a build arcade --out work/demo_arcade
+python3 -B -m c2a verify arcade --out work/demo_arcade</pre></details></div>
+<div class="guide" data-case="showcase" id="sop-showcase" hidden>
+<div class="sop-head"><h2>PPT：设计提案自动排版流程</h2><button class="expand" aria-pressed="false">展开全部步骤</button></div>
+<p>暮潮设计提案　·　Artifact Tool + LibreOffice　·　<a href="#sop-showcase-7">直接看验收结果 →</a></p>
+<div class="sop-layout"><ol class="sop-path" aria-label="PPT 七步制作流程">
+<li><a href="#sop-showcase-1"><span>01</span><b>梳理故事</b><small>showcase.json</small></a></li>
+<li><a href="#sop-showcase-2"><span>02</span><b>收集真实素材</b><small>3 张图 + CSV</small></a></li>
+<li><a href="#sop-showcase-3"><span>03</span><b>提取图表数据</b><small>5 个相机高度</small></a></li>
+<li><a href="#sop-showcase-4"><span>04</span><b>排版与编辑</b><small>文本框 + 图表</small></a></li>
+<li><a href="#sop-showcase-5"><span>05</span><b>导出可编辑稿</b><small>showcase.pptx</small></a></li>
+<li><a href="#sop-showcase-6"><span>06</span><b>转档与目检</b><small>PDF + 4 张 PNG</small></a></li>
+<li><a href="#sop-showcase-7"><span>07</span><b>校对与验收</b><small>4 页 · 1 张图表</small></a></li>
+</ol><div class="sop-steps">
+<div class="sop-panel" id="sop-showcase-1" tabindex="-1">
+<h3><span>01 / 07　</span>让每一页回答一个问题</h3>
+<p>从镜头效果讲到相机运动，再介绍建筑和灯具。先翻看最终四页，选择想追溯的内容。</p>
+<div class="pages"><div class="sop-buttons"><button type="button" data-slide="0" aria-pressed="true">1 封面与影片</button><button type="button" data-slide="1" aria-pressed="false">2 相机轨迹</button><button type="button" data-slide="2" aria-pressed="false">3 建筑柱网</button><button type="button" data-slide="3" aria-pressed="false">4 螺旋灯罩</button></div><figure><a href="../artifacts/showcase/page-1.png"><img loading="lazy" src="../artifacts/showcase/page-1.png" alt="第 1 页 · 封面与影片"></a><figcaption>第 1 页 · 封面与影片</figcaption></figure></div>
+<p><strong>改哪里　</strong>标题在 showcase.json 中，页序和讲述逻辑在 deck.mjs 中。</p>
+<details><summary>如何验证这一步</summary><p>核对封面、相机轨迹、遮阳廊、灯罩四页各自的主题。</p></details>
+<div class="sop-docs"><b>showcase.json</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="#showcase">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-showcase-2" tabindex="-1">
+<h3><span>02 / 07　</span>每张图都能追到来源</h3>
+<p>封面使用第 83 帧的原始渲染，建筑和灯罩使用各自的模型渲染。折线图单独读取 flight.csv。</p>
+<div class="inputs"><figure><a href="../artifacts/flight/frame.png"><img loading="lazy" src="../artifacts/flight/frame.png" alt="镜头原图"></a><figcaption>镜头原图</figcaption></figure><figure><a href="../artifacts/pavilion/pavilion.png"><img loading="lazy" src="../artifacts/pavilion/pavilion.png" alt="建筑渲染"></a><figcaption>建筑渲染</figcaption></figure><figure><a href="../artifacts/lantern/shade.png"><img loading="lazy" src="../artifacts/lantern/shade.png" alt="灯具渲染"></a><figcaption>灯具渲染</figcaption></figure></div><a href="../artifacts/trajectory/flight.csv">相机数据 flight.csv</a>
+<p><strong>改哪里　</strong>更新上游项目时，先重建对应案例，再在同一输出根目录组装 PPT。</p>
+<details><summary>如何验证这一步</summary><p>比对素材与三页成品，避免旧图、错图或拉伸变形。</p></details>
+<div class="sop-docs"><b>3 张图 + CSV</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="#showcase">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-showcase-3" tabindex="-1">
+<h3><span>03 / 07　</span>把相机的 Z 坐标变成折线</h3>
+<p>从 144 行相机数据中读取 5 个关键帧。页面使用等距分类轴，折线展示关键位置，时间间隔由原始 CSV 保留。</p>
+<pre>帧号     1    41    83    115   144
+高度    3.8   1.6   1.05   1.9   3.0</pre>
+<p><strong>改哪里　</strong>要换数据，请同步修改 deck.mjs 的列名对应关系、取样帧和验收依据。</p>
+<details><summary>如何验证这一步</summary><p>对照原始 CSV 的 m23 列与镜头配置，最低点是第 83 帧的 1.05。</p></details>
+<div class="sop-docs"><b>5 个相机高度</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="#showcase">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-showcase-4" tabindex="-1">
+<h3><span>04 / 07　</span>文字、图片和图表分别能改什么？</h3>
+<p>JS 创建 1280 × 720 的页面，在同一页上分别插入文字框、图片和图表。第 2 页可以在演示软件中编辑图表数据。</p>
+<figure><a href="../artifacts/showcase/page-2.png"><img loading="lazy" src="../artifacts/showcase/page-2.png" alt="第 2 页 · 原生折线图的转档预览"></a><figcaption>第 2 页 · 原生折线图的转档预览</figcaption></figure>
+<p><strong>改哪里　</strong>改版式看 deck.mjs 的 text、image 和 design。改个别标题可另存 PPTX 直接编辑。</p>
+<details><summary>如何验证这一步</summary><p>点选标题能进入文本框，点选曲线能打开数据表。图片本身仍需回到源工程修改。</p></details>
+<div class="sop-docs"><b>文本框 + 图表</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="#showcase">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-showcase-5" tabindex="-1">
+<h3><span>05 / 07　</span>把图表和数据一起交出去</h3>
+<p>导出 PPTX 并把 5 个数值写入内嵌工作簿。最终文件保留独立文字、图片、图表和讲者备注。</p>
+<div class="deliver"><a href="../artifacts/showcase/showcase.pptx">编辑 PPTX</a><a href="../artifacts/showcase/showcase.pdf">浏览 PDF</a><a href="../c2a/deck.mjs">排版脚本</a></div><figure><a href="../artifacts/showcase/page-1.png"><img loading="lazy" src="../artifacts/showcase/page-1.png" alt="暮潮设计提案 · 文件预览"></a><figcaption>暮潮设计提案 · 文件预览</figcaption></figure>
+<p><strong>改哪里　</strong>要交付可修改版本，保留 PPTX。重复生成依赖 Codex 桌面运行时和本机字体。</p>
+<details><summary>如何验证这一步</summary><p>检查包内有 4 页 XML、1 张图表和 1 个 XLSX，图表缓存与工作簿中的数值逐一相同。</p></details>
+<div class="sop-docs"><b>showcase.pptx</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="#showcase">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-showcase-6" tabindex="-1">
+<h3><span>06 / 07　</span>逐页看最终显示效果</h3>
+<p>LibreOffice 无界面导出 PDF，pdftoppm 生成四张预览。点击页码比较各页构图。</p>
+<div class="pages"><div class="sop-buttons"><button type="button" data-slide="0" aria-pressed="true">1 封面与影片</button><button type="button" data-slide="1" aria-pressed="false">2 相机轨迹</button><button type="button" data-slide="2" aria-pressed="false">3 建筑柱网</button><button type="button" data-slide="3" aria-pressed="false">4 螺旋灯罩</button></div><figure><a href="../artifacts/showcase/page-1.png"><img loading="lazy" src="../artifacts/showcase/page-1.png" alt="第 1 页 · 封面与影片"></a><figcaption>第 1 页 · 封面与影片</figcaption></figure></div>
+<p><strong>改哪里　</strong>出现文字换行、裁切或间距异常，先检查字体，再调整文字框与字号。</p>
+<details><summary>如何验证这一步</summary><p>浏览四张图确认排版。正式演示前还需在目标软件中核对字体和图表。</p></details>
+<div class="sop-docs"><b>PDF + 4 张 PNG</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="#showcase">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-showcase-7" tabindex="-1">
+<h3><span>07 / 07　</span>核对内容和可编辑性</h3>
+<p>读取 PPTX 内的 XML 与 XLSX，将折线的五个数值与原始镜头配置交叉核对。</p>
+<pre>python3 -B -m c2a verify showcase</pre><b>本次回读结果</b><pre>{
+  "pages": 4,
+  "native_charts": 1,
+  "heights": [
+    3.8,
+    1.6,
+    1.05,
+    1.9,
+    3
+  ]
+}</pre><a href="assessment.json">查看完整记录</a>
+<p><strong>改哪里　</strong>检查器在 slides.py。图表数据变更时，要以更新后的来源为准。</p>
+<details><summary>如何验证这一步</summary><p>回读验证覆盖文件、数据及已有预览数量，本次转档用 LibreOffice，未在 Microsoft PowerPoint 内实测。</p></details>
+<div class="sop-docs"><b>4 页 · 1 张图表</b><a href="../cases/showcase.json">参数</a><a href="../c2a/slides.py">代码</a><a href="../artifacts/showcase/receipt.json">文件清单</a></div>
+</div>
+<div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
+</div></div>
+<div class="sop-docs"><b>交付文件</b><a href="../artifacts/showcase/showcase.pptx">编辑 PPTX</a><a href="../artifacts/showcase/showcase.pdf">浏览 PDF</a><a href="../c2a/deck.mjs">排版脚本</a><a href="../artifacts/showcase/receipt.json">校验清单</a></div>
+<details><summary>在项目根目录重建并验证暮潮设计提案</summary><p>PPT 依赖其他案例，以下命令按顺序重建全套样例。需要先按 <a href="../README.md">README</a> 配置环境，每次使用新的输出目录。页面内的交互只用于观察，实际改稿要编辑参数或源码。</p>
+<pre>python3 -B -m c2a build all --out work/demo_showcase
+python3 -B -m c2a verify showcase --out work/demo_showcase</pre></details></div>
+<div class="guide" data-case="trajectory" id="sop-trajectory" hidden>
+<div class="sop-head"><h2>科研绘图：两版运镜数据对照流程</h2><button class="expand" aria-pressed="false">展开全部步骤</button></div>
+<p>相机轨迹对照　·　Matplotlib　·　<a href="#sop-trajectory-7">直接看验收结果 →</a></p>
+<div class="sop-layout"><ol class="sop-path" aria-label="科研绘图 七步制作流程">
+<li><a href="#sop-trajectory-1"><span>01</span><b>提出问题</b><small>两版动画</small></a></li>
+<li><a href="#sop-trajectory-2"><span>02</span><b>采集数据</b><small>2 份 BLEND</small></a></li>
+<li><a href="#sop-trajectory-3"><span>03</span><b>读取数据列</b><small>144 行 × 19 列</small></a></li>
+<li><a href="#sop-trajectory-4"><span>04</span><b>比较两版</b><small>最大差值 0</small></a></li>
+<li><a href="#sop-trajectory-5"><span>05</span><b>绘制曲线</b><small>Matplotlib</small></a></li>
+<li><a href="#sop-trajectory-6"><span>06</span><b>导出图表</b><small>SVG · PDF · PNG</small></a></li>
+<li><a href="#sop-trajectory-7"><span>07</span><b>复算与验收</b><small>144 对样本</small></a></li>
+</ol><div class="sop-steps">
+<div class="sop-panel" id="sop-trajectory-1" tabindex="-1">
+<h3><span>01 / 07　</span>场景变了，运镜还一样吗？</h3>
+<p>《暮潮》与修订版使用不同的场景细节。要验证机位和焦距是否保留，需要从两份三维工程直接读数。</p>
+<figure><a href="../artifacts/trajectory/trajectory.png"><img loading="lazy" src="../artifacts/trajectory/trajectory.png" alt="相机轨迹对照 · 点击打开实际交付预览"></a><figcaption>相机轨迹对照 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>在 trajectory.json 指定要比较的两个项目。更换项目时同步调整图名和时长。</p>
+<details><summary>如何验证这一步</summary><p>先核对帧率和总帧数。本例两版均为 24 fps、144 帧。</p></details>
+<div class="sop-docs"><b>两版动画</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="#trajectory">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-trajectory-2" tabindex="-1">
+<h3><span>02 / 07　</span>让 Blender 在每个时刻求值</h3>
+<p>trace.py 依次打开 flight.blend 和 tidal.blend。每次切到一帧，再记录摄影机的世界变换矩阵与焦距。</p>
+<pre>s.frame_set(frame)
+cam = s.camera
+row = [v for line in cam.matrix_world for v in line]</pre>
+<p><strong>改哪里　</strong>要研究其他属性，在 trace.py 增加列，并更新 science.py 的列检查。</p>
+<details><summary>如何验证这一步</summary><p>检查每份文件有 144 行数据，每行含帧号、秒数、焦距和 16 个矩阵元素。</p></details>
+<div class="sop-docs"><b>2 份 BLEND</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="#trajectory">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-trajectory-3" tabindex="-1">
+<h3><span>03 / 07　</span>从表格里找到高度和焦距</h3>
+<p>拖动帧号查看 CSV 中的 m23 与 lens_mm。曲线对应高度，光标标出当前帧。</p>
+<div class="lab" data-lab="trace"><label>相机帧号<input type="range" min="1" max="144" step="1" value="83"></label><output></output><svg viewBox="0 0 640 235" role="img" aria-label="相机帧号图解"></svg><button type="button">恢复原值</button></div>
+<p><strong>改哪里　</strong>m03、m13、m23 分别保存世界坐标 X、Y、Z。看高度用 m23。</p>
+<details><summary>如何验证这一步</summary><p>第 1 帧时间为 0 秒。第 83 帧起点为 82 ÷ 24 秒，高度 1.05，焦距 22 mm。</p></details>
+<div class="sop-docs"><b>144 行 × 19 列</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="#trajectory">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-trajectory-4" tabindex="-1">
+<h3><span>04 / 07　</span>逐行对齐，再比较全部列</h3>
+<p>以帧号和采样时刻对齐。脚本检查两组数据的形状、有限值和最大元素差，并用 5 组关键帧核对坐标与焦距。</p>
+<pre>error = float(np.max(abs(a - b)))
+require(error <= tolerance, "camera changed")</pre>
+<p><strong>改哪里　</strong>容差在 trajectory.json 的 tolerance 中。设为 0.000001 时，本次最大绝对差为 0。</p>
+<details><summary>如何验证这一步</summary><p>相机世界变换和焦距一致，无法据此推断材质、景深或成片画面一致。</p></details>
+<div class="sop-docs"><b>最大差值 0</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="#trajectory">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-trajectory-5" tabindex="-1">
+<h3><span>05 / 07　</span>把时间、单位和采样点说清楚</h3>
+<p>横轴为秒。上图为相机高度，下图为焦距毫米。两版数据一致，因此只画一组曲线，空心点每 0.5 秒出现一次。</p>
+<figure><a href="../artifacts/trajectory/trajectory.png"><img loading="lazy" src="../artifacts/trajectory/trajectory.png" alt="相机轨迹对照 · 点击打开实际交付预览"></a><figcaption>相机轨迹对照 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>在 science.py 的 plot 中修改标题、轴标签、颜色和间距。</p>
+<details><summary>如何验证这一步</summary><p>观察曲线是否对应 CSV 中的低点，避免把焦距毫米当作场景高度。</p></details>
+<div class="sop-docs"><b>Matplotlib</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="#trajectory">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-trajectory-6" tabindex="-1">
+<h3><span>06 / 07　</span>选择合适的交付格式</h3>
+<p>论文排版用矢量 PDF，手调文字用带文本元素的 SVG，快速浏览用 PNG。两份 CSV 一起交付，便于复算。</p>
+<div class="deliver"><a href="../artifacts/trajectory/trajectory.svg">矢量 SVG</a><a href="../artifacts/trajectory/trajectory.pdf">PDF</a><a href="../artifacts/trajectory/flight.csv">初版 CSV</a><a href="../artifacts/trajectory/tidal.csv">修订 CSV</a></div><figure><a href="../artifacts/trajectory/trajectory.png"><img loading="lazy" src="../artifacts/trajectory/trajectory.png" alt="相机轨迹对照 · 文件预览"></a><figcaption>相机轨迹对照 · 文件预览</figcaption></figure>
+<p><strong>改哪里　</strong>要重新计算数据，修改采集或绘图代码，单独改 SVG 不会更新 CSV。</p>
+<details><summary>如何验证这一步</summary><p>放大检查标题和刻度。核对 SVG 仍有文本元素，PDF 有有效文件头。</p></details>
+<div class="sop-docs"><b>SVG · PDF · PNG</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="#trajectory">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-trajectory-7" tabindex="-1">
+<h3><span>07 / 07　</span>让图上的结论能被复核</h3>
+<p>检查器读回两份 CSV 和输出图表，复算相机变化、关键帧偏差与最大差值。</p>
+<pre>python3 -B -m c2a verify trajectory</pre><b>本次回读结果</b><pre>{
+  "frames": 144,
+  "max_difference": 0,
+  "min_height": 1.0499999523162842
+}</pre><a href="assessment.json">查看完整记录</a>
+<p><strong>改哪里　</strong>若结果改变，沿帧号检查源工程，再核对 CSV 的轴顺序与单位。</p>
+<details><summary>如何验证这一步</summary><p>验收读的是已导出的数据。要验证工程改动是否进入图中，需重新执行 build 采集。</p></details>
+<div class="sop-docs"><b>144 对样本</b><a href="../cases/trajectory.json">参数</a><a href="../c2a/science.py">代码</a><a href="../artifacts/trajectory/receipt.json">文件清单</a></div>
+</div>
+<div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
+</div></div>
+<div class="sop-docs"><b>交付文件</b><a href="../artifacts/trajectory/trajectory.svg">矢量 SVG</a><a href="../artifacts/trajectory/trajectory.pdf">PDF</a><a href="../artifacts/trajectory/flight.csv">初版 CSV</a><a href="../artifacts/trajectory/tidal.csv">修订 CSV</a><a href="../artifacts/trajectory/receipt.json">校验清单</a></div>
+<details><summary>在项目根目录重建并验证相机轨迹对照</summary><p>下列命令从现有配置重建单个案例。需要先按 <a href="../README.md">README</a> 配置环境，每次使用新的输出目录。页面内的交互只用于观察，实际改稿要编辑参数或源码。</p>
+<pre>python3 -B -m c2a build trajectory --out work/demo_trajectory
+python3 -B -m c2a verify trajectory --out work/demo_trajectory</pre></details></div>
+<div class="guide" data-case="pavilion" id="sop-pavilion" hidden>
+<div class="sop-head"><h2>建筑 BIM：IFC4 遮阳廊建模流程</h2><button class="expand" aria-pressed="false">展开全部步骤</button></div>
+<p>滨水遮阳廊　·　IfcOpenShell + Blender　·　<a href="#sop-pavilion-7">直接看验收结果 →</a></p>
+<div class="sop-layout"><ol class="sop-path" aria-label="建筑 BIM 七步制作流程">
+<li><a href="#sop-pavilion-1"><span>01</span><b>明确设计</b><small>概念模型</small></a></li>
+<li><a href="#sop-pavilion-2"><span>02</span><b>统一单位</b><small>mm → m</small></a></li>
+<li><a href="#sop-pavilion-3"><span>03</span><b>建立空间层级</b><small>IFC4</small></a></li>
+<li><a href="#sop-pavilion-4"><span>04</span><b>组装构件</b><small>62 个实体</small></a></li>
+<li><a href="#sop-pavilion-5"><span>05</span><b>保存与回读</b><small>pavilion.ifc</small></a></li>
+<li><a href="#sop-pavilion-6"><span>06</span><b>渲染建筑</b><small>BLEND + PNG</small></a></li>
+<li><a href="#sop-pavilion-7"><span>07</span><b>检查一致性</b><small>8 个柱心</small></a></li>
+</ol><div class="sop-steps">
+<div class="sop-panel" id="sop-pavilion-1" tabindex="-1">
+<h3><span>01 / 07　</span>用同一张柱网组织建筑</h3>
+<p>沿水边布置四道柱轴线，架设梁、挑檐和格栅。先看从 IFC 几何构造的展示场景。</p>
+<figure><a href="../artifacts/pavilion/pavilion.png"><img loading="lazy" src="../artifacts/pavilion/pavilion.png" alt="滨水遮阳廊 · 点击打开实际交付预览"></a><figcaption>滨水遮阳廊 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>pavilion.json 设置柱高和格栅根数，柱距与跨度共用 arcade.json。</p>
+<details><summary>如何验证这一步</summary><p>图中应该有两侧挑檐和中央采光带。该方案只用于概念设计。</p></details>
+<div class="sop-docs"><b>概念模型</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="#pavilion">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-pavilion-2" tabindex="-1">
+<h3><span>02 / 07　</span>图纸中的 7,260 到模型中是多少？</h3>
+<p>从 CAD 的源配置提取跨度和轴距，将毫米换成米。建筑中线取 Y = 0，每侧柱心离中线 3.63 米。</p>
+<pre>span = 7260 / 1000    # 7.26 m
+pitch = 7000 / 1000   # 7.00 m
+length = (4 - 1) * pitch</pre>
+<p><strong>改哪里　</strong>改柱网需更新 arcade.json，再分别生成 CAD 与 IFC。直接编辑 DXF 不会联动。</p>
+<details><summary>如何验证这一步</summary><p>8 个柱心应落在 X 为 0、7、14、21 米，Y 为 ±3.63 米的交点上。</p></details>
+<div class="sop-docs"><b>mm → m</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="#pavilion">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-pavilion-3" tabindex="-1">
+<h3><span>03 / 07　</span>让软件知道每个构件属于哪一层</h3>
+<p>IfcOpenShell 创建项目、场地、建筑和楼层，设置长度单位为米。所有构件通过空间包含关系归到这一层。</p>
+<pre>IfcProject
+  └─ IfcSite
+      └─ IfcBuilding
+          └─ IfcBuildingStorey</pre>
+<p><strong>改哪里　</strong>在 architecture.py 的 project 中修改空间结构。需要多层时要同步调整关联和检查。</p>
+<details><summary>如何验证这一步</summary><p>用 IFC 查看器展开树形目录，核对一个建筑楼层与其构件。</p></details>
+<div class="sop-docs"><b>IFC4</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="#pavilion">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-pavilion-4" tabindex="-1">
+<h3><span>04 / 07　</span>把梁、柱和格栅分开看</h3>
+<p>下图读取交付 IFC 中矩形截面的尺寸与放置坐标，以轴测投影展示。选一个类别，单独检查它的布置。</p>
+<div class="lab" data-lab="ifc"><div class="sop-buttons"><button type="button" data-ifc="0" aria-pressed="true">全部</button><button type="button" data-ifc="1" aria-pressed="false">柱</button><button type="button" data-ifc="2" aria-pressed="false">梁</button><button type="button" data-ifc="3" aria-pressed="false">板</button><button type="button" data-ifc="4" aria-pressed="false">格栅</button></div><output></output><svg viewBox="0 0 640 295" role="img" aria-label="构件轴测图"></svg></div>
+<p><strong>改哪里　</strong>格栅数量由 fins 控制。构件大小与放置逻辑在 components 中。</p>
+<details><summary>如何验证这一步</summary><p>8 根柱、6 根梁、5 块板和 43 根格栅，合计 62 个构件。</p></details>
+<div class="sop-docs"><b>62 个实体</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="#pavilion">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-pavilion-5" tabindex="-1">
+<h3><span>05 / 07　</span>保留可查询的构件身份</h3>
+<p>每个对象有 IFC 类型、位置和拉伸实体。生成后重开 IFC，按世界坐标将每个实体三角化。</p>
+<div class="deliver"><a href="../artifacts/pavilion/pavilion.ifc">构件 IFC</a><a href="../artifacts/pavilion/pavilion.blend">场景 BLEND</a><a href="../artifacts/pavilion/grid.json">共享柱网</a></div><figure><a href="../artifacts/pavilion/pavilion.png"><img loading="lazy" src="../artifacts/pavilion/pavilion.png" alt="滨水遮阳廊 · 文件预览"></a><figcaption>滨水遮阳廊 · 文件预览</figcaption></figure>
+<p><strong>改哪里　</strong>需要保留建筑语义时，请编辑 IFC 或上游代码。展示用网格只保留几何与外观。</p>
+<details><summary>如何验证这一步</summary><p>确认 62 个构件都能生成有体积范围的几何，不能仅检查文件存在。</p></details>
+<div class="sop-docs"><b>pavilion.ifc</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="#pavilion">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-pavilion-6" tabindex="-1">
+<h3><span>06 / 07　</span>把构件转成可展示的场景</h3>
+<p>view_ifc.py 按构件名称分配不同材质，添加倒角、相机和光照，再用 Cycles 渲染。</p>
+<figure><a href="../artifacts/pavilion/pavilion.png"><img loading="lazy" src="../artifacts/pavilion/pavilion.png" alt="滨水遮阳廊 · 点击打开实际交付预览"></a><figcaption>滨水遮阳廊 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>改材质到 view_ifc.py，改灯光和相机到 studio.py，单独微调时另存 BLEND。</p>
+<details><summary>如何验证这一步</summary><p>将渲染图和 IFC 分组图对照，复核外形、方向、檐板与采光带。</p></details>
+<div class="sop-docs"><b>BLEND + PNG</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="#pavilion">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-pavilion-7" tabindex="-1">
+<h3><span>07 / 07　</span>核对单位、实体与坐标</h3>
+<p>检查器读回 IFC4 文件，比对共享配置、柱心、楼层、格栅数和实体总量。</p>
+<pre>python3 -B -m c2a verify pavilion</pre><b>本次回读结果</b><pre>{
+  "elements": 62,
+  "piers": 8,
+  "schema": "IFC4"
+}</pre><a href="assessment.json">查看完整记录</a>
+<p><strong>改哪里　</strong>若柱网不一致，先排查毫米转米、原点和轴向，再追查各构件位置。</p>
+<details><summary>如何验证这一步</summary><p>当前通过的是几何和数量检查，未做碰撞检测、结构计算或建筑规范审查。</p></details>
+<div class="sop-docs"><b>8 个柱心</b><a href="../cases/pavilion.json">参数</a><a href="../c2a/architecture.py">代码</a><a href="../artifacts/pavilion/receipt.json">文件清单</a></div>
+</div>
+<div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
+</div></div>
+<div class="sop-docs"><b>交付文件</b><a href="../artifacts/pavilion/pavilion.ifc">构件 IFC</a><a href="../artifacts/pavilion/pavilion.blend">场景 BLEND</a><a href="../artifacts/pavilion/grid.json">共享柱网</a><a href="../artifacts/pavilion/receipt.json">校验清单</a></div>
+<details><summary>在项目根目录重建并验证滨水遮阳廊</summary><p>下列命令从现有配置重建单个案例。需要先按 <a href="../README.md">README</a> 配置环境，每次使用新的输出目录。页面内的交互只用于观察，实际改稿要编辑参数或源码。</p>
+<pre>python3 -B -m c2a build pavilion --out work/demo_pavilion
+python3 -B -m c2a verify pavilion --out work/demo_pavilion</pre></details></div>
+<div class="guide" data-case="lantern" id="sop-lantern" hidden>
+<div class="sop-head"><h2>工业设计：螺旋灯罩参数建模流程</h2><button class="expand" aria-pressed="false">展开全部步骤</button></div>
+<p>青釉灯罩　·　Blender + BMesh　·　<a href="#sop-lantern-7">直接看验收结果 →</a></p>
+<div class="sop-layout"><ol class="sop-path" aria-label="工业设计 七步制作流程">
+<li><a href="#sop-lantern-1"><span>01</span><b>确定外形</b><small>轮廓 + 表面</small></a></li>
+<li><a href="#sop-lantern-2"><span>02</span><b>定义剖面</b><small>半径与高度</small></a></li>
+<li><a href="#sop-lantern-3"><span>03</span><b>生成肋纹</b><small>36 道起伏</small></a></li>
+<li><a href="#sop-lantern-4"><span>04</span><b>连接内外壁</b><small>四边形网格</small></a></li>
+<li><a href="#sop-lantern-5"><span>05</span><b>设置材质</b><small>shade.blend</small></a></li>
+<li><a href="#sop-lantern-6"><span>06</span><b>导出网格</b><small>shade.stl</small></a></li>
+<li><a href="#sop-lantern-7"><span>07</span><b>重新导入验收</b><small>120,960 个面</small></a></li>
+</ol><div class="sop-steps">
+<div class="sop-panel" id="sop-lantern-1" tabindex="-1">
+<h3><span>01 / 07　</span>把外观拆成几何与材质</h3>
+<p>灯罩从下端大圆口收窄到顶部挂颈。几何决定轮廓和肋纹，釉面与金色收边由材料表现。</p>
+<figure><a href="../artifacts/lantern/shade.png"><img loading="lazy" src="../artifacts/lantern/shade.png" alt="青釉灯罩 · 点击打开实际交付预览"></a><figcaption>青釉灯罩 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>用 lantern.json 改造型，用 design.py 的材质参数改颜色与反射。</p>
+<details><summary>如何验证这一步</summary><p>先核对高度 160 mm、底部外径 228 mm 和 36 道肋纹。</p></details>
+<div class="sop-docs"><b>轮廓 + 表面</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="#lantern">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-lantern-2" tabindex="-1">
+<h3><span>02 / 07　</span>从半径随高度的变化开始</h3>
+<p>程序在不同高度定义一圈圈截面，依次形成底沿、主体和挂颈。每圈沿半径方向减去 3 mm 得到内圈。</p>
+<pre>radius       114 mm
+height       160 mm
+neck          25 mm
+thickness      3 mm</pre>
+<p><strong>改哪里　</strong>radius 是半径而非直径。height、neck 和 thickness 分别控制高度、颈部半径与径向厚度。</p>
+<details><summary>如何验证这一步</summary><p>颈部半径要大于厚度。径向偏移不能证明处处达到某个最小法向壁厚。</p></details>
+<div class="sop-docs"><b>半径与高度</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="#lantern">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-lantern-3" tabindex="-1">
+<h3><span>03 / 07　</span>把肋纹从 36 道改到 48 道</h3>
+<p>拖动滑块，在灯罩主体中部观察横截面的变化。程序随高度改变波纹相位，形成螺旋。</p>
+<div class="lab" data-lab="ribs"><label>肋纹数量<input type="range" min="12" max="60" step="2" value="36"></label><output></output><svg viewBox="0 0 640 235" role="img" aria-label="肋纹数量图解"></svg><button type="button">恢复原值</button></div>
+<p><strong>改哪里　</strong>ribs 改数量，flute 改起伏大小。此处演示一个截面，不改工程文件。</p>
+<details><summary>如何验证这一步</summary><p>每道肋纹取 12 个采样点。原始 36 道对应每圈 432 个顶点。</p></details>
+<div class="sop-docs"><b>36 道起伏</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="#lantern">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-lantern-4" tabindex="-1">
+<h3><span>04 / 07　</span>让两层表面形成连续的壳</h3>
+<p>把外壁各圈顺序连接，内壁倒序连接，最后封住两端环形边缘。中间留有灯罩开口，材料自身的网格封闭。</p>
+<pre>140 × 432 = 60,480
+60,480 × 2 = 120,960</pre>
+<p><strong>改哪里　</strong>修改 design.py 中的 profile 和 shell，保留首尾连接关系。</p>
+<details><summary>如何验证这一步</summary><p>原例 70 个外圈和 70 个内圈，每圈 432 点。60,480 个四边形三角化后应为 120,960 个面。</p></details>
+<div class="sop-docs"><b>四边形网格</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="#lantern">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-lantern-5" tabindex="-1">
+<h3><span>05 / 07　</span>同一个模型怎样呈现两种表面？</h3>
+<p>程序将主体与上下收边分配给两个材料，布置三盏面光源和正交相机，保存可编辑场景。</p>
+<figure><a href="../artifacts/lantern/shade.png"><img loading="lazy" src="../artifacts/lantern/shade.png" alt="青釉灯罩 · 点击打开实际交付预览"></a><figcaption>青釉灯罩 · 点击打开实际交付预览</figcaption></figure>
+<p><strong>改哪里　</strong>打开 BLEND 修改材质，或修改 studio.py 调整光线和相机。</p>
+<details><summary>如何验证这一步</summary><p>重开工程确认 Shade 对象与两个材料槽，再目检收边和高光是否连续。</p></details>
+<div class="sop-docs"><b>shade.blend</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="#lantern">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-lantern-6" tabindex="-1">
+<h3><span>06 / 07　</span>交换几何时保留哪些文件？</h3>
+<p>选中灯罩网格单独导出 STL。它保存三角面，釉色、相机和灯光保存在 BLEND，外观由 PNG 预览。</p>
+<div class="deliver"><a href="../artifacts/lantern/shade.blend">材质 BLEND</a><a href="../artifacts/lantern/shade.stl">网格 STL</a><a href="../artifacts/lantern/shade.png">渲染 PNG</a></div><figure><a href="../artifacts/lantern/shade.png"><img loading="lazy" src="../artifacts/lantern/shade.png" alt="青釉灯罩 · 文件预览"></a><figcaption>青釉灯罩 · 文件预览</figcaption></figure>
+<p><strong>改哪里　</strong>STL 不自带可靠的单位声明。这里按毫米导入，改尺寸后需要重新导出。</p>
+<details><summary>如何验证这一步</summary><p>在接收软件检查高度 160 mm、外径 228 mm，确认没有把毫米误作米。</p></details>
+<div class="sop-docs"><b>shade.stl</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="#lantern">全部交付物</a></div>
+</div>
+<div class="sop-panel" id="sop-lantern-7" tabindex="-1">
+<h3><span>07 / 07　</span>把导出的网格再打开一次</h3>
+<p>在空场景重新导入 STL，使用 BMesh 检查边的封闭性、方向一致性和有向体积，并测量外形。</p>
+<pre>python3 -B -m c2a verify lantern</pre><b>本次回读结果</b><pre>{
+  "triangles": 120960,
+  "height_mm": 160,
+  "volume_mm3": 203661.53
+}</pre><a href="assessment.json">查看完整记录</a>
+<p><strong>改哪里　</strong>若发现开边，回到 shell 检查环口与内外壁连接。</p>
+<details><summary>如何验证这一步</summary><p>检查通过仍不能证明无自交或可安全制造。具体材料、壁厚和热设计需单独审核。</p></details>
+<div class="sop-docs"><b>120,960 个面</b><a href="../cases/lantern.json">参数</a><a href="../c2a/design.py">代码</a><a href="../artifacts/lantern/receipt.json">文件清单</a></div>
+</div>
+<div class="sop-pager"><button class="return">↑ 流程</button><button class="back">← 上一步</button><small>01 / 07</small><button class="forward">下一步 →</button></div>
+</div></div>
+<div class="sop-docs"><b>交付文件</b><a href="../artifacts/lantern/shade.blend">材质 BLEND</a><a href="../artifacts/lantern/shade.stl">网格 STL</a><a href="../artifacts/lantern/shade.png">渲染 PNG</a><a href="../artifacts/lantern/receipt.json">校验清单</a></div>
+<details><summary>在项目根目录重建并验证青釉灯罩</summary><p>下列命令从现有配置重建单个案例。需要先按 <a href="../README.md">README</a> 配置环境，每次使用新的输出目录。页面内的交互只用于观察，实际改稿要编辑参数或源码。</p>
+<pre>python3 -B -m c2a build lantern --out work/demo_lantern
+python3 -B -m c2a verify lantern --out work/demo_lantern</pre></details></div>
+</section>
+<script>
+{
+const root = document.getElementById('sop');
+const get = name => root.querySelector(name);
+const guides = [...root.querySelectorAll('.guide')];
+function renderStep(guide,index,scroll=false){
+ const find = s=>guide.querySelector(s);
+ const steps = [...guide.querySelectorAll('.sop-panel')];
+ const links = [...guide.querySelectorAll('.sop-path a')];
+ const all = find('.expand');
+ const layout = find('.sop-layout');
+  guide.dataset.step=index;
+  const expanded = all.getAttribute('aria-pressed')==='true';
+  layout.classList.toggle('sop-all',expanded);
+  steps.forEach((step,i)=>{
+   step.hidden=!expanded && i!==index;
+   links[i].setAttribute('aria-current',i===index?'step':'false');
+   if(step.hidden)step.querySelectorAll('audio,video').forEach(m=>m.pause());
+  });
+  find('.sop-pager').hidden=expanded;
+  find('.back').disabled=!index;
+  find('.forward').disabled=index===steps.length-1;
+  find('.sop-pager small').textContent='0'+(index+1)+' / 07';
+  if(scroll)steps[index].scrollIntoView({block:'start'});
+}
+function pick(guide,index){
+  const steps = [...guide.querySelectorAll('.sop-panel')];
+  const layout = guide.querySelector('.sop-layout');
+  if(index<0||index>=steps.length)return;
+  const pinned=layout.getBoundingClientRect().top;
+  const move=layout.classList.contains('sop-all')||pinned<60||innerWidth<=850;
+  history.replaceState(null,'','#'+steps[index].id);
+  renderStep(guide,index,move);
+  if(move)steps[index].focus({preventScroll:true});
+}
+function setup(guide){
+ const steps = [...guide.querySelectorAll('.sop-panel')];
+ const find = s=>guide.querySelector(s);
+ const all = find('.expand');
+ guide.querySelectorAll('a[href^="#sop-"]').forEach(a=>a.onclick=e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey)return;
+  e.preventDefault();
+  pick(guide,steps.findIndex(panel=>'#'+panel.id===a.hash));
+ });
+ all.onclick=()=>{
+  const expand=all.getAttribute('aria-pressed')!=='true';
+  all.setAttribute('aria-pressed',String(expand));
+  all.textContent=expand?'逐步查看':'展开全部步骤';
+  renderStep(guide,+guide.dataset.step);
+ };
+ find('.back').onclick=()=>pick(guide,+guide.dataset.step-1);
+ find('.forward').onclick=()=>pick(guide,+guide.dataset.step+1);
+ find('.return').onclick=()=>find('.sop-path').scrollIntoView({block:'start'});
+ renderStep(guide,0);
+ guide.openPanel=panel=>renderStep(guide,steps.indexOf(panel),true);
+}
+guides.forEach(setup);
+get('a[href="#flight-run"]').onclick=()=>{get('#flight-run').open=true};
+function route(){
+ const target=document.getElementById(location.hash.slice(1));
+ const guide=target===root?guides[0]:target?.closest('.guide');
+ if(!guide)return;
+ guides.forEach(g=>{
+  g.hidden=g!==guide;
+  if(g.hidden)g.querySelectorAll('video,audio').forEach(m=>m.pause());
+ });
+ root.querySelectorAll('.choose a').forEach(a=>a.setAttribute('aria-current',String(a.hash==='#'+guide.id)));
+ if(target.classList.contains('sop-panel'))guide.openPanel(target);
+ else if(target===guide||target===root)root.scrollIntoView({block:'start'});
+ else{target.open=true;target.scrollIntoView({block:'start'})}
+}
+window.addEventListener('hashchange',route);
+document.addEventListener('click',event=>{
+ const a=event.target.closest('a');
+ if(a?.hash===location.hash&&a.hash.startsWith('#sop')&&!event.defaultPrevented){
+  event.preventDefault();
+  route();
+ }
+});
+window.addEventListener('DOMContentLoaded',route);
+function selectMedia(selector,link,img,caption,describe){
+  const buttons = [...root.querySelectorAll(selector)];
+  buttons.forEach(btn=>btn.onclick=()=>{
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    const [url,label] = describe(btn);
+    get(link).href = get(img).src = url;
+    get(img).alt = get(caption).textContent = label;
+  });
+}
+const captions = {
+  wire:get('#shot-caption').textContent,
+  raw:'第 11 帧 · 0.417 秒。重开工程，由 Cycles 根据相机、材质和几何关系渲染原始画面。',
+  post:'第 11 帧 · 0.417 秒。Pillow 加上光晕和暗角，得到原片工作帧 00010.png。'
+};
+selectMedia('[data-view]','#shot-link','#shot','#shot-caption',b=>
+  ['assets/flight-'+b.dataset.view+'.png',captions[b.dataset.view]]);
+selectMedia('[data-frame]','#png-link','#png-frame','#png-caption',b=>
+  [b.querySelector('img').getAttribute('src'),b.dataset.frame]);
+const parts = [["Cross",0,0,3.98,0.45,9.61,0.32],["Cross",7,0,3.98,0.45,9.61,0.32],["Cross",14,0,3.98,0.45,9.61,0.32],["Cross",21,0,3.98,0.45,9.61,0.32],["Edge",10.5,-3.63,4.3,23.7,0.32,0.26],["Edge",10.5,3.63,4.3,23.7,0.32,0.26],["Pier",0,-3.63,0.38,0.44,0.44,3.6],["Pier",0,3.63,0.38,0.44,0.44,3.6],["Pier",7,-3.63,0.38,0.44,0.44,3.6],["Pier",7,3.63,0.38,0.44,0.44,3.6],["Pier",14,-3.63,0.38,0.44,0.44,3.6],["Pier",14,3.63,0.38,0.44,0.44,3.6],["Pier",21,-3.63,0.38,0.44,0.44,3.6],["Pier",21,3.63,0.38,0.44,0.44,3.6],["Fin",-1.35,0,4.56,0.16,3.17,0.24],["Fin",-0.7857,0,4.56,0.16,3.17,0.24],["Fin",-0.2214,0,4.56,0.16,3.17,0.24],["Fin",0.3429,0,4.56,0.16,3.17,0.24],["Fin",0.9071,0,4.56,0.16,3.17,0.24],["Fin",1.4714,0,4.56,0.16,3.17,0.24],["Fin",2.0357,0,4.56,0.16,3.17,0.24],["Fin",2.6,0,4.56,0.16,3.17,0.24],["Fin",3.1643,0,4.56,0.16,3.17,0.24],["Fin",3.7286,0,4.56,0.16,3.17,0.24],["Fin",4.2929,0,4.56,0.16,3.17,0.24],["Fin",4.8571,0,4.56,0.16,3.17,0.24],["Fin",5.4214,0,4.56,0.16,3.17,0.24],["Fin",5.9857,0,4.56,0.16,3.17,0.24],["Fin",6.55,0,4.56,0.16,3.17,0.24],["Fin",7.1143,0,4.56,0.16,3.17,0.24],["Fin",7.6786,0,4.56,0.16,3.17,0.24],["Fin",8.2429,0,4.56,0.16,3.17,0.24],["Fin",8.8071,0,4.56,0.16,3.17,0.24],["Fin",9.3714,0,4.56,0.16,3.17,0.24],["Fin",9.9357,0,4.56,0.16,3.17,0.24],["Fin",10.5,0,4.56,0.16,3.17,0.24],["Fin",11.0643,0,4.56,0.16,3.17,0.24],["Fin",11.6286,0,4.56,0.16,3.17,0.24],["Fin",12.1929,0,4.56,0.16,3.17,0.24],["Fin",12.7571,0,4.56,0.16,3.17,0.24],["Fin",13.3214,0,4.56,0.16,3.17,0.24],["Fin",13.8857,0,4.56,0.16,3.17,0.24],["Fin",14.45,0,4.56,0.16,3.17,0.24],["Fin",15.0143,0,4.56,0.16,3.17,0.24],["Fin",15.5786,0,4.56,0.16,3.17,0.24],["Fin",16.1429,0,4.56,0.16,3.17,0.24],["Fin",16.7071,0,4.56,0.16,3.17,0.24],["Fin",17.2714,0,4.56,0.16,3.17,0.24],["Fin",17.8357,0,4.56,0.16,3.17,0.24],["Fin",18.4,0,4.56,0.16,3.17,0.24],["Fin",18.9643,0,4.56,0.16,3.17,0.24],["Fin",19.5286,0,4.56,0.16,3.17,0.24],["Fin",20.0929,0,4.56,0.16,3.17,0.24],["Fin",20.6571,0,4.56,0.16,3.17,0.24],["Fin",21.2214,0,4.56,0.16,3.17,0.24],["Fin",21.7857,0,4.56,0.16,3.17,0.24],["Fin",22.35,0,4.56,0.16,3.17,0.24],["Plinth",10.5,0,0,23,9.26,0.38],["Shade",10.5,-3.31,4.56,24,3.45,0.16],["Step",10.5,-4.84,0,23,0.42,0.19],["Shade",10.5,3.31,4.56,24,3.45,0.16],["Step",10.5,4.84,0,23,0.42,0.19]];
+const samples = [[3.8,27],[3.796901,26.996723],[3.787782,26.987034],[3.772907,26.971151],[3.752543,26.949287],[3.726953,26.921661],[3.696404,26.888485],[3.661159,26.849979],[3.621486,26.806356],[3.577648,26.757832],[3.529911,26.704622],[3.47854,26.646942],[3.4238,26.585012],[3.365957,26.519043],[3.305275,26.449251],[3.24202,26.375854],[3.176457,26.299067],[3.108851,26.219103],[3.039468,26.136183],[2.968572,26.050518],[2.896429,25.962326],[2.823303,25.871822],[2.749461,25.779222],[2.675167,25.684744],[2.600686,25.588598],[2.526284,25.491007],[2.452225,25.392181],[2.378776,25.292339],[2.3062,25.191696],[2.234764,25.090466],[2.164732,24.988867],[2.09637,24.887114],[2.029943,24.785421],[1.965716,24.684008],[1.903954,24.583088],[1.844922,24.482876],[1.788886,24.383587],[1.73611,24.285439],[1.686861,24.18865],[1.641402,24.093431],[1.6,24],[1.561642,23.908539],[1.525111,23.81909],[1.490361,23.731663],[1.457348,23.646269],[1.426028,23.562914],[1.396356,23.481611],[1.368287,23.40237],[1.341777,23.325195],[1.316782,23.250101],[1.293257,23.177094],[1.271157,23.106186],[1.250437,23.037386],[1.231054,22.970701],[1.212963,22.906143],[1.196119,22.843721],[1.180477,22.783442],[1.165994,22.725319],[1.152624,22.669361],[1.140323,22.615572],[1.129046,22.563969],[1.11875,22.514559],[1.109389,22.467348],[1.100919,22.42235],[1.093294,22.37957],[1.086472,22.339022],[1.080407,22.300714],[1.075055,22.26465],[1.07037,22.230848],[1.06631,22.199316],[1.062828,22.170057],[1.059881,22.143085],[1.057424,22.118408],[1.055412,22.096039],[1.053801,22.075983],[1.052546,22.058252],[1.051604,22.042852],[1.050928,22.0298],[1.050475,22.019096],[1.0502,22.010756],[1.050059,22.004787],[1.050007,22.001198],[1.05,22],[1.050961,22.004118],[1.053828,22.016317],[1.058576,22.036369],[1.065178,22.064043],[1.07361,22.09911],[1.083846,22.14134],[1.09586,22.1905],[1.109628,22.246367],[1.125124,22.308701],[1.142322,22.377281],[1.161198,22.451874],[1.181725,22.532248],[1.203878,22.618174],[1.227633,22.709427],[1.252962,22.805769],[1.279842,22.906975],[1.308246,23.012814],[1.33815,23.123055],[1.369528,23.237471],[1.402354,23.355829],[1.436603,23.4779],[1.47225,23.603456],[1.509269,23.732264],[1.547635,23.864096],[1.587322,23.99872],[1.628306,24.13591],[1.67056,24.275433],[1.714059,24.417059],[1.758778,24.560558],[1.804691,24.705702],[1.851774,24.852259],[1.9,25],[1.949316,25.148663],[1.999558,25.297863],[2.050531,25.44718],[2.102043,25.596193],[2.153901,25.74449],[2.205912,25.891649],[2.257881,26.037251],[2.309617,26.180878],[2.360926,26.322111],[2.411615,26.460535],[2.46149,26.595728],[2.51036,26.727274],[2.558029,26.854752],[2.604306,26.977745],[2.648998,27.095837],[2.69191,27.208605],[2.732849,27.315634],[2.771624,27.416508],[2.808041,27.510801],[2.841906,27.598103],[2.873026,27.677988],[2.901208,27.750044],[2.92626,27.813848],[2.947987,27.868984],[2.966197,27.915035],[2.980696,27.95158],[2.991292,27.978203],[2.997791,27.99448],[3,28]];
+const line = (x,y,u,v)=>'<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#98c2b5" stroke-width="1.5"/>';
+const mark = (x,y,txt)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="#fcda9c" font-size="20">'+txt+'</text>';
+function pitch(n){
+ const left=320-3*n/100, right=640-left;
+ let svg=line(left,39,right,39)+line(left,173,right,173)+line(left,198,right,198);
+ for(let i=0;i<4;i++){
+  const x=left+i*n/50;
+  svg+=line(x,22,x,191);
+  for(const y of [39,173])svg+='<rect x="'+(x-9)+'" y="'+(y-9)+'" width="18" height="18" fill="#ffcd89"/>';
+  if(i<3)svg+=mark(x+n/100,115,n);
+ }
+ return [svg+mark(320,224,3*n+' mm'),'轴距 '+n+' mm　·　总长 '+3*n+' mm　·　8 个柱心（示意）'];
+}
+function ribs(n){
+ const count=n*12;
+ const ring=offset=>Array.from({length:count},(_,i)=>{
+   const a=2*Math.PI*i/count;
+   const r=27+85*Math.cos(Math.PI/4)**1.35+3.6*Math.cos(a*n+70*.024)-offset;
+   return [320+1.24*r*Math.cos(a),117+1.24*r*Math.sin(a)].join(',');
+ }).join(' ');
+ const outer='<polygon points="'+ring(0)+'" fill="#f5c882"/>';
+ const inner='<polygon points="'+ring(3)+'" fill="#102f36"/>';
+ return [outer+inner+mark(320,126,n+' 道'),n+' 道肋纹　·　每圈 '+count+' 点　·　高度 70 mm 处的截面示意'];
+}
+function trace(n){
+ const [z,lens]=samples[n-1];
+ const x=i=>30+580*i/143,y=h=>218-48*h;
+ const curve=samples.map(([h],i)=>x(i)+','+y(h)).join(' ');
+ const svg=[1,2,3,4].map(v=>line(30,y(v),610,y(v))+mark(14,y(v)+7,v)).join('');
+ const dot='<circle cx="'+x(n-1)+'" cy="'+y(z)+'" r="8" fill="#ffcb87"/>';
+ const points='<polyline points="'+curve+'" fill="none" stroke="#aff4d8" stroke-width="4"/>';
+ return [svg+points+line(x(n-1),20,x(n-1),212)+dot,'第 '+n+' 帧　·　'+((n-1)/24).toFixed(3)+' 秒　·　高度 '+z.toFixed(3)+'　·　'+lens.toFixed(2)+' mm'];
+}
+function plot(lab,[svg,caption]){
+ lab.querySelector('svg').innerHTML=svg;
+ lab.querySelector('output').textContent=caption;
+}
+function slider(lab){
+ const input=lab.querySelector('input');
+ const render={pitch,ribs,trace}[lab.dataset.lab];
+ input.oninput=()=>plot(lab,render(+input.value));
+ lab.querySelector('button').onclick=()=>{input.value=input.defaultValue;input.oninput()};
+ input.oninput();
+}
+function shape([name,x,y,z,w,d,h],color){
+ const corner=(a,b,c)=>[320+16*(x-10.5+a)-15*(y+b),185+5*(x-10.5+a)+7*(y+b)-18*(z+c)].join(',');
+ const base=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
+ const points=[0,h].flatMap(c=>base.map(([a,b])=>corner(a,b,c)));
+ const faces=[[1,2,6,5],[2,3,7,6],[4,5,6,7]];
+ return faces.map((f,i)=>'<polygon stroke="#15373a" stroke-width=".6" fill="'+color+'" fill-opacity="'+[.65,.8,1][i]+'" points="'+f.map(k=>points[k]).join(' ')+'"/>').join('');
+}
+function architecture(index){
+ const classes={Pier:1,Cross:2,Edge:2,Plinth:3,Step:3,Shade:3,Fin:4};
+ const colors=['','#a3dac9','#5badab','#ffdfaa','#e29052'];
+ const rows=parts.filter(p=>!index||classes[p[0]]===index);
+ rows.sort((a,b)=>a[3]-b[3]||a[1]+a[2]-b[1]-b[2]);
+ return [rows.map(p=>shape(p,colors[classes[p[0]]])).join(''),'IFC4 · '+['全部','IfcColumn','IfcBeam','IfcSlab','IfcMember'][index]+' · '+rows.length+' 个构件'];
+}
+function toggle(container,fn){
+ const buttons=[...container.querySelectorAll('button')];
+ buttons.forEach((b,i)=>b.onclick=()=>{
+   buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(b===btn)));
+   fn(i,b.textContent);
+ });
+ buttons[0].click();
+}
+root.querySelectorAll('.lab').forEach(lab=>{
+ if(lab.dataset.lab==='ifc')toggle(lab,i=>plot(lab,architecture(i)));
+ else slider(lab);
+});
+root.querySelectorAll('.pages').forEach(node=>toggle(node,(i,title)=>{
+ const src='../artifacts/showcase/page-'+(i+1)+'.png';
+ node.querySelector('a').href=node.querySelector('img').src=src;
+ node.querySelector('img').alt=node.querySelector('figcaption').textContent='第 '+(i+1)+' 页 · '+title.slice(2);
+}));
+document.querySelectorAll('video,audio').forEach(player=>player.addEventListener('play',()=>{
+  document.querySelectorAll('video,audio').forEach(m=>{if(m!==player)m.pause()});
+}));
+}
+</script>
+<section id="cases"><div class="eyebrow">02 / DELIVERABLES</div><h2>六类原生交付物</h2>
+<p class="intro">点击预览图可查看大图。批量改参数请编辑对应任务 JSON 并重新构建；手工微调细节请另存对应的原生工程文件，点击卡片底部按钮可直达上方七步制作实录。</p>
+<div class="grid">
+<article id="flight" class="deliverable-card">
 <a href="../artifacts/flight/frame.png" class="visual"><img src="../artifacts/flight/frame.png" alt="暮潮穿越实物预览"></a>
-<div class="meta">01　/　三维动画　·　FLIGHT</div>
-<h3>暮潮穿越</h3><strong>6 秒 · 1280 × 720 · 24 fps</strong><p>从工程重渲第 83 帧，核对 5 个相机关键帧并完整解码原片。画面为后期处理前的 Cycles 输出。</p>
-<div class="files"><a href="../outputs/flight/flight.mp4">原片 MP4</a><a href="../outputs/flight/flight.blend">工程 BLEND</a><a href="../artifacts/flight/motion.json">轨迹摘要</a><a href="blender-pipeline.html">完整教程</a></div>
-<div class="small"><a href="../cases/flight.json">任务参数</a>　<a href="../c2a/film.py">生成与检查代码</a>　<a href="../artifacts/flight/receipt.json">文件清单</a></div></article>
-<article id="trajectory">
+<div class="card-body">
+<div class="meta">01 · 三维动画 · FLIGHT</div>
+<h3>暮潮穿越</h3>
+<span class="metric-pill">6 秒 · 1280 × 720 · 24 fps</span>
+<p>从原片工程重渲第 83 帧，核对 5 组相机关键帧并完整解码 144 帧成片。预览图为后期柔光前的 Cycles 原始输出。</p>
+<div class="card-actions">
+<div class="files"><a href="../outputs/flight/flight.mp4">原片 MP4</a><a href="../outputs/flight/flight.blend">工程 BLEND</a><a href="../artifacts/flight/motion.json">轨迹摘要</a><a href="blender-pipeline.html">工程拆解</a></div>
+<div class="card-foot"><a class="open-guide" href="#sop-flight">七步 SOP ↑</a><div class="small"><a href="../cases/flight.json">任务参数</a><a href="../c2a/film.py">验收代码</a><a href="../artifacts/flight/receipt.json">校验清单</a></div></div>
+</div></div></article>
+
+<article id="trajectory" class="deliverable-card">
 <a href="../artifacts/trajectory/trajectory.png" class="visual"><img src="../artifacts/trajectory/trajectory.png" alt="两版运镜对照实物预览"></a>
-<div class="meta">02　/　科研绘图　·　TRAJECTORY</div>
-<h3>两版运镜对照</h3><strong>144 对样本 · 最大绝对差 0</strong><p>读取两个 .blend 的相机世界矩阵和焦距。两份数据逐项相同，图中仅画一条曲线。高度取世界坐标 Z，圆点间隔 0.5 秒。</p>
-<div class="files"><a href="../artifacts/trajectory/trajectory.svg">矢量 SVG</a><a href="../artifacts/trajectory/trajectory.pdf">PDF</a><a href="../artifacts/trajectory/flight.csv">初版 CSV</a><a href="../artifacts/trajectory/tidal.csv">修订 CSV</a></div>
-<div class="small"><a href="../cases/trajectory.json">任务参数</a>　<a href="../c2a/science.py">生成与检查代码</a>　<a href="../artifacts/trajectory/receipt.json">文件清单</a></div></article>
-<article id="arcade">
+<div class="card-body">
+<div class="meta">02 · 科研绘图 · TRAJECTORY</div>
+<h3>两版运镜对照</h3>
+<span class="metric-pill">144 对样本 · 最大绝对差 0</span>
+<p>逐帧回读初版与修订版 <code>.blend</code> 的相机世界矩阵与焦距。两份数据逐项一致，仅绘制单组曲线；高度取世界坐标 Z，采样点间隔 0.5 秒。</p>
+<div class="card-actions">
+<div class="files"><a href="../artifacts/trajectory/trajectory.svg">矢量 SVG</a><a href="../artifacts/trajectory/trajectory.pdf">矢量 PDF</a><a href="../artifacts/trajectory/flight.csv">初版 CSV</a><a href="../artifacts/trajectory/tidal.csv">修订 CSV</a></div>
+<div class="card-foot"><a class="open-guide" href="#sop-trajectory">七步 SOP ↑</a><div class="small"><a href="../cases/trajectory.json">任务参数</a><a href="../c2a/science.py">验收代码</a><a href="../artifacts/trajectory/receipt.json">校验清单</a></div></div>
+</div></div></article>
+
+<article id="arcade" class="deliverable-card">
 <a href="../artifacts/arcade/arcade.svg" class="visual"><img src="../artifacts/arcade/arcade.svg" alt="拱廊立面与柱网实物预览"></a>
-<div class="meta">03　/　二维 CAD　·　ARCADE</div>
-<h3>拱廊立面与柱网</h3><strong>73 个实体 · 2 个尺寸标注</strong><p>用圆弧、直线和多段线绘图。回读 DXF 检查图层中的 8 个柱心与标注，横跨 7,260 mm，纵向总轴距 21,000 mm。</p>
+<div class="card-body">
+<div class="meta">03 · 二维 CAD · ARCADE</div>
+<h3>拱廊立面与柱网</h3>
+<span class="metric-pill">DXF R2010 · 73 实体 · 8 个柱心</span>
+<p>使用 <code>ezdxf</code> 按毫米尺寸生成分层工程图并导出 SVG 预览。回读校验 8 个柱心坐标、4 段圆弧及 7,260 / 21,000 mm 两项原生标注。</p>
+<div class="card-actions">
 <div class="files"><a href="../artifacts/arcade/arcade.dxf">分层 DXF</a><a href="../artifacts/arcade/arcade.svg">放大 SVG</a></div>
-<div class="small"><a href="../cases/arcade.json">任务参数</a>　<a href="../c2a/cad.py">生成与检查代码</a>　<a href="../artifacts/arcade/receipt.json">文件清单</a></div></article>
-<article id="pavilion">
+<div class="card-foot"><a class="open-guide" href="#sop-arcade">七步 SOP ↑</a><div class="small"><a href="../cases/arcade.json">任务参数</a><a href="../c2a/cad.py">验收代码</a><a href="../artifacts/arcade/receipt.json">校验清单</a></div></div>
+</div></div></article>
+
+<article id="pavilion" class="deliverable-card">
 <a href="../artifacts/pavilion/pavilion.png" class="visual"><img src="../artifacts/pavilion/pavilion.png" alt="滨水遮阳廊实物预览"></a>
-<div class="meta">04　/　建筑 BIM　·　PAVILION</div>
-<h3>滨水遮阳廊</h3><strong>IFC4 · 62 个构件 · 43 根格栅</strong><p>与 CAD 共用柱网参数，毫米转米后创建柱、梁和板。回读 IFC 拉伸实体并三角化，用这些几何生成可编辑的 Blender 展示场景。</p>
-<div class="files"><a href="../artifacts/pavilion/pavilion.ifc">构件 IFC</a><a href="../artifacts/pavilion/pavilion.blend">工程 BLEND</a><a href="../artifacts/pavilion/grid.json">柱网参数</a></div>
-<div class="small"><a href="../cases/pavilion.json">任务参数</a>　<a href="../c2a/architecture.py">生成与检查代码</a>　<a href="../artifacts/pavilion/receipt.json">文件清单</a></div></article>
-<article id="lantern">
+<div class="card-body">
+<div class="meta">04 · 建筑 BIM · PAVILION</div>
+<h3>滨水遮阳廊</h3>
+<span class="metric-pill">IFC4 · 62 个构件 · 43 根格栅</span>
+<p>与 CAD 共用柱网参数，毫米转米后构建柱、梁、挑檐与格栅。重开 IFC 将拉伸实体三角化，生成可编辑的 Blender 展示场景。</p>
+<div class="card-actions">
+<div class="files"><a href="../artifacts/pavilion/pavilion.ifc">构件 IFC</a><a href="../artifacts/pavilion/pavilion.blend">场景 BLEND</a><a href="../artifacts/pavilion/grid.json">柱网参数</a></div>
+<div class="card-foot"><a class="open-guide" href="#sop-pavilion">七步 SOP ↑</a><div class="small"><a href="../cases/pavilion.json">任务参数</a><a href="../c2a/architecture.py">验收代码</a><a href="../artifacts/pavilion/receipt.json">校验清单</a></div></div>
+</div></div></article>
+
+<article id="lantern" class="deliverable-card">
 <a href="../artifacts/lantern/shade.png" class="visual"><img src="../artifacts/lantern/shade.png" alt="青釉螺旋灯罩实物预览"></a>
-<div class="meta">05　/　工业设计　·　LANTERN</div>
-<h3>青釉螺旋灯罩</h3><strong>高 160 mm · 36 道肋纹</strong><p>用径向轮廓生成内外壁，连接上下环口。重新导入 STL，检查 120,960 个三角面组成的网格边是否封闭、方向一致，并核对高度与外径。</p>
+<div class="card-body">
+<div class="meta">05 · 工业设计 · LANTERN</div>
+<h3>青釉螺旋灯罩</h3>
+<span class="metric-pill">高 160 mm · 36 道肋纹 · 120,960 面</span>
+<p>通过径向轮廓生成内外双壁并封闭上下环口。重新导入 STL 检查流形封闭性、法向一致性及外形尺寸（外径 228 mm）。</p>
+<div class="card-actions">
 <div class="files"><a href="../artifacts/lantern/shade.blend">材质 BLEND</a><a href="../artifacts/lantern/shade.stl">网格 STL</a><a href="../artifacts/lantern/shade.png">渲染 PNG</a></div>
-<div class="small"><a href="../cases/lantern.json">任务参数</a>　<a href="../c2a/design.py">生成与检查代码</a>　<a href="../artifacts/lantern/receipt.json">文件清单</a></div></article>
-<article id="showcase">
+<div class="card-foot"><a class="open-guide" href="#sop-lantern">七步 SOP ↑</a><div class="small"><a href="../cases/lantern.json">任务参数</a><a href="../c2a/design.py">验收代码</a><a href="../artifacts/lantern/receipt.json">校验清单</a></div></div>
+</div></div></article>
+
+<article id="showcase" class="deliverable-card">
 <a href="../artifacts/showcase/page-2.png" class="visual"><img src="../artifacts/showcase/page-2.png" alt="暮潮设计提案实物预览"></a>
-<div class="meta">06　/　演示文稿　·　SHOWCASE</div>
-<h3>暮潮设计提案</h3><strong>4 页 · 1 张原生图表 · 1 份内嵌工作簿</strong><p>图片来自渲染，文字可独立编辑。第 2 页用等距分类轴展示五个关键帧。工作簿、图表和镜头配置的高度值逐项一致。</p>
+<div class="card-body">
+<div class="meta">06 · 演示文稿 · SHOWCASE</div>
+<h3>暮潮设计提案</h3>
+<span class="metric-pill">4 页 PPTX · 1 张原生折线图</span>
+<p>汇总渲染图与相机 CSV 排成 4 页可编辑文稿，经 LibreOffice 转 PDF 与逐页图。回读核对内嵌工作簿与折线图中的 5 个关键帧高度值。</p>
+<div class="card-actions">
 <div class="files"><a href="../artifacts/showcase/showcase.pptx">编辑 PPTX</a><a href="../artifacts/showcase/showcase.pdf">预览 PDF</a><a href="../c2a/deck.mjs">排版脚本</a></div>
-<div class="small"><a href="../cases/showcase.json">任务参数</a>　<a href="../c2a/slides.py">生成与检查代码</a>　<a href="../artifacts/showcase/receipt.json">文件清单</a></div></article></div></section>
-<section id="run"><div class="meta">03　/　REPLAY</div><h2>在项目根目录复现</h2>
-<p>先验证已交付文件，再到新目录生成副本。初次配置见 <a href="../README.md">README</a>。已有目录会被保护。下次重建请换一个目录名。</p>
+<div class="card-foot"><a class="open-guide" href="#sop-showcase">七步 SOP ↑</a><div class="small"><a href="../cases/showcase.json">任务参数</a><a href="../c2a/slides.py">验收代码</a><a href="../artifacts/showcase/receipt.json">校验清单</a></div></div>
+</div></div></article>
+</div></section>
+<section id="run"><div class="eyebrow">03 / REPLAY</div><h2>本地复现与参数改稿</h2>
+<p class="intro">先验证已交付文件，再指定全新输出目录生成完整副本。首次环境配置见 <a href="../README.md">README</a>；已有输出目录受覆盖保护，重新构建请更换目录名。</p>
 <pre>python3 -B -m c2a list
 python3 -B -m c2a verify all
 python3 -B -m c2a build all --out work/demo1 --report work/demo1.json
 python3 -B -m c2a verify all --out work/demo1</pre>
-<p>新框架只重渲视频的第 83 帧，并解码已交付的完整视频，节省渲染成本。要重做全部帧，沿用 <a href="../pipeline/film.py">pipeline/film.py</a>，用新片名和独立目录防止覆盖。</p>
-<details open><summary>试一次改稿，把灯罩从 36 道肋纹改成 48 道</summary>
-<p>将 <a href="../cases/lantern.json">lantern.json</a> 复制为 <code>cases/lantern48.json</code>，将 ribs 设为 48，并同步更新 brief。执行以下命令。新 STL、渲染和工程都在 work/variant/lantern48/ 下。brief 记录意图，程序读取具体参数。更换品类时需要 Agent 补充建模逻辑。</p>
+<p>C2A 框架默认只重渲影片的第 83 帧并解码已有成片，以控制校验成本。如需从零重渲全部 144 帧，请沿用 <a href="../pipeline/film.py">pipeline/film.py</a> 并为新片使用独立目录。</p>
+<details open><summary>改稿示例：将螺旋灯罩从 36 道肋纹调整为 48 道</summary>
+<p>将 <a href="../cases/lantern.json">lantern.json</a> 复制为 <code>cases/lantern48.json</code>，把 <code>ribs</code> 设为 <code>48</code> 并同步更新 <code>brief</code>，然后执行以下命令。新生成的 STL、渲染图与工程保存在 <code>work/variant/lantern48/</code>。注意：<code>brief</code> 仅记录意图，程序读取结构化参数；更换造型品类时需由 Agent 补充建模代码。</p>
 <pre>python3 -B -m c2a build lantern48 --out work/variant
 python3 -B -m c2a verify lantern48 --out work/variant</pre></details>
-<details><summary>目录、依赖与扩展约定</summary><p><code>outputs/片名/</code> 保留每部动画的源文件和成片。<code>cases/</code> 存放任务。<code>artifacts/案例名/</code> 保存交付物、参数快照 spec.json 与含 SHA-256 的 receipt.json。<code>work/</code> 保存环境和实验副本。</p>
-<p><a href="../c2a/__main__.py">入口</a>按 depends 排序，先完成图像和数据，再组装演示文稿。单独构建 showcase 需要同一输出根目录中已有四个依赖。pavilion 读取 arcade 的配置，独立生成 IFC。<a href="../c2a/worker.py">执行进程</a>调用对应模块的 build 和 verify，先写临时目录，回读通过后才发布该案例。</p>
-<p>新领域需要注册解释器、实现两个函数、添加一组任务和一个应失败的反例。现有适配器针对这些案例设计。独立进程可隔离库版本，不能代替对执行代码的安全审阅。</p></details></section>
-<section id="judge"><div class="meta">04　/　EVALUATION</div><h2>验收能证明什么？</h2>
+<details><summary>目录约定、依赖拓扑与扩展方式</summary><p><code>outputs/片名/</code> 存放每部动画的源码与成片；<code>cases/</code> 存放任务参数；<code>artifacts/案例名/</code> 保存交付物、参数快照 <code>spec.json</code> 与含 SHA-256 的 <code>receipt.json</code>；<code>work/</code> 保存虚拟环境与实验副本。</p>
+<p><a href="../c2a/__main__.py">命令行入口</a>按 <code>depends</code> 拓扑排序，先完成图像与数据，再装配演示文稿；单独构建 <code>showcase</code> 要求同一输出根目录中已有四项前置依赖。<code>pavilion</code> 读取 <code>arcade</code> 配置独立生成 IFC。<a href="../c2a/worker.py">隔离执行进程</a>先在临时目录执行 <code>build</code> 和 <code>verify</code>，回读通过后才原子交付。</p>
+<p>新增领域只需注册解释器、实现 <code>build</code> / <code>verify</code> 两个函数、添加任务 JSON 与失败反例测试。独立子进程用于隔离库版本冲突，不能代替对执行代码的安全审阅。</p></details></section>
+<section id="judge"><div class="eyebrow">04 / EVALUATION</div><h2>验收覆盖与边界</h2>
 <aside id="independent"><b><a href="acceptance.html">四层独立验收 · 逐项看目标值和实测值 →</a></b>
 <p>从原生文件独立取数，再核对格式、几何或结构、需求和视觉证据。此版 6 个案例通过，含 59 个可测字段和 6 份 Codex 目检记录。新增 9 项测试，与原有 7 项合计 16 项。</p>
 <p>真实反例中，CAD 的几何跨度为 7,260 mm，旧图却标了 726,000。现在同时核对图形和标注文字。<a href="acceptance.html#cad">查看修复对照</a>　<a href="acceptance.json">验收 JSON</a></p>
 <code>python3 -B -m c2a judge all</code></aside>
-<p>本机从空输出目录重建六例，并分别回读原件与重建件。两份验收结果里的指标完全相同。IFC 的全局标识、文档元数据等可能变化，跨次生成不要求字节级相同。</p>
-<div class="table"><table><thead><tr><th>证据</th><th>自动检查</th><th>尚需判断</th></tr></thead><tbody>
-<tr><td><a href="assessment.json">6 / 6 个示例通过</a></td><td>文件清单与参数、原生格式、案例特定约束。每个案例只有一次交付记录。</td><td>不能据此推断通用 Agent 成功率、审美排名或节省的 token。</td></tr>
-<tr><td><a href="../tests/test_framework.py">7 项测试</a></td><td>损坏、缺件、参数漂移、覆盖保护、失败不发布、依赖排序和图纸尺寸错误。把预期跨度增加 50 mm，DXF 校验会拒绝。</td><td>哈希校验发现交付后变动。若同步修改回执，还需独立的外部基准。</td></tr>
-<tr><td>编辑与呈现</td><td>重开模型、解析图表及内嵌数据。LibreOffice 将 PPTX 导出成 PDF 后检查四页预览。</td><td>字体替换、遮挡、运镜审美应在实际观看端复核。本次未用 Microsoft PowerPoint 测试。</td></tr>
-<tr><td>设计边界</td><td>柱心一致、几何可以展开、网格封闭、尺寸匹配。STL 按毫米解释。</td><td>未做结构计算、碰撞审查、热设计、最小壁厚或可制造性验证，仅供概念设计。</td></tr>
+<p class="intro">本机从空输出目录重建全部六个案例，并分别回读原件与重建件，两份验收指标完全一致。由于 IFC 全局标识与文档元数据可能随次变化，跨次构建不要求字节级完全相同。</p>
+<div class="table"><table><thead><tr><th>证据来源</th><th>自动化检查覆盖</th><th>仍需人工或外部判断</th></tr></thead><tbody>
+<tr><td><a href="assessment.json">6 / 6 案例通过记录</a></td><td>校验文件清单与参数一致、原生格式可解析、案例专属约束达标；每项保留独立交付回执。</td><td>无法据此推断通用 Agent 成功率、审美排名或总体 Token 节省幅度。</td></tr>
+<tr><td><a href="../tests/test_framework.py">16 项负例单元测试</a><br><a href="../tests/test_judges.py">（7 框架 + 9 独立判官）</a></td><td>覆盖文件篡改、缺件、参数漂移、覆盖保护、失败阻断发布、依赖拓扑、跨度错误、100 倍标注偏差、空白/重复预览、过期或拒绝复核。</td><td>哈希校验与指纹仅检测交付后变化；独立基准由仓库内维护，第三方盲评仍需外部引入。</td></tr>
+<tr><td>可编辑性与呈现效果</td><td>重开三维模型、解析原生图表与内嵌工作簿；通过 LibreOffice 转 PDF 后核对 4 页预览。</td><td>字体替换、排版遮挡、运镜节奏需在目标观看端目检；本次未在 Microsoft PowerPoint 中实测。</td></tr>
+<tr><td>工程设计边界</td><td>核对柱心坐标一致、IFC 几何可网格化、STL 流形封闭且按毫米匹配外径与高度。</td><td>未涵盖结构力学计算、碰撞审查、热设计、最小法向壁厚或可制造性验证，仅供概念设计。</td></tr>
 </tbody></table></div></section>
-<section id="research"><div class="meta">05　/　RESEARCH</div><h2>代码能覆盖同样功能，GUI 还做什么？</h2>
-<p class="intro">如果接口同时覆盖操作、状态读取和准确回读，批量生产优先写代码。比如 144 帧相机矩阵可以直接逐项相减，逐帧用鼠标查数既慢又难复核。一次性任务要算上开发接口的时间。更精细的画面还取决于造型、材质、灯光与迭代反馈。</p>
-<aside>可以用同一验收标准比较两条路径的总耗时。总耗时 = 初始适配时间 + 批次数 ×（执行 + 验证 + 返工）。脚本能自动导出预览时，视觉检查也可以脱离 GUI 操作。保留 GUI Agent 来处理仅图形界面开放的插件、弹窗和目标软件的最终显示。</aside>
-<p><a href="https://arxiv.org/abs/2606.24551">GUI vs. CLI</a> 在 18 款应用的 440 个任务上匹配目标、初始状态与终态验证。最强 GUI 的全通过率为 59.1%，原始技能下最强 CLI 为 48.2%，借助验证器增强技能后 CLI 为 69.3%。各端动作与技能覆盖仍不同，且增强方法用到了验证器。这些数字衡量任务达成，无法直接回答同覆盖下谁更快、更美。</p>
-<p><a href="https://arxiv.org/abs/2610.41432">Hybrid Computer Use</a> 结合代码、语义界面与视觉。<a href="https://arxiv.org/abs/2606.09426">WeaveBench</a> 刻意选择需要混合操作的任务。对本项目最实用的分工是先走文件接口，再检查渲染，对显示异常才进入目标软件定位问题。</p>
-<h3>哪些开源实现值得借鉴？</h3>
-<div class="table"><table><thead><tr><th>方向</th><th>可参考的实现</th><th>本地选择</th></tr></thead><tbody>
-<tr><td>组织与执行</td><td><a href="https://github.com/OpenDCAI/Coding2Anything">Coding2Anything</a> 研究目录，<a href="https://github.com/HKUDS/CLI-Anything">CLI-Anything</a> 命令封装，<a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra">Astra</a> 案例配方</td><td>借鉴任务拆解，自行实现执行与回读。配方可以引导镜头和迭代，不能补齐缺失的工程和资产。</td></tr>
-<tr><td>动画与绘图</td><td><a href="https://github.com/ianhuang0630/BlenderAlchemyOfficial">BlenderAlchemy</a> 用渲染反馈改场景，<a href="https://github.com/matplotlib/matplotlib">Matplotlib</a> 生成图形</td><td>实际使用 bpy 和 Matplotlib。保留可编辑场景与原始 CSV。</td></tr>
-<tr><td>CAD 与 BIM</td><td><a href="https://github.com/mozman/ezdxf">ezdxf</a> 与 <a href="https://github.com/IfcOpenShell/IfcOpenShell">IfcOpenShell</a></td><td>实际读写 DXF 和 IFC。没有自动操控 AutoCAD，未生成 DWG。</td></tr>
-<tr><td>工业设计</td><td><a href="https://github.com/CadQuery/cadquery">CadQuery</a> 参数实体，<a href="https://github.com/mikedh/trimesh">Trimesh</a> 网格分析</td><td>当前使用 bpy 和 BMesh。若要精确实体与 STEP 交换，可另接 CadQuery。</td></tr>
-<tr><td>演示文稿</td><td><a href="https://github.com/icip-cas/PPTAgent">PPTAgent</a> 布局与内容，<a href="https://github.com/gitbrent/PptxGenJS">PptxGenJS</a> 写入原生对象</td><td>实际采用 Codex 本地 Artifact Tool 和 LibreOffice。重建 PPT 需要该运行时，其他案例可独立运行。</td></tr>
+<section id="research"><div class="eyebrow">05 / RESEARCH</div><h2>代码、CLI 与 GUI 的分工</h2>
+<p class="intro">当接口同时具备写入、状态读取与准确回读能力时，批量任务优先用代码执行。例如 144 帧相机矩阵可直接逐项作差，而手动逐帧查数既慢又难以复核。一次性任务需权衡接口开发成本；更精细的画面质量依然取决于造型、材质、灯光与迭代反馈。</p>
+<aside><b>耗时权衡公式：</b>在同一验收标准下，总耗时 = 初始适配时间 + 批次数 ×（执行 + 验证 + 返工）。当脚本可自动导出预览图时，视觉核对也能脱离界面操作；GUI Agent 应保留给仅图形界面开放的插件、交互弹窗与目标软件的最终显示复核。</aside>
+<p><a href="https://arxiv.org/abs/2606.24551">GUI vs. CLI</a> 在 18 款应用的 440 项任务上匹配目标、初态与终态验证：最强 GUI 全通过率为 59.1%，原始技能下最强 CLI 为 48.2%，借助验证器补齐技能后 CLI 升至 69.3%。由于各端动作覆盖不同且增强条件引入了验证器，该数据仅反映任务达成，不能直接等价为同覆盖下的速度或审美排名。</p>
+<p><a href="https://arxiv.org/abs/2610.41432">Hybrid Computer Use</a> 结合代码、语义界面与视觉；<a href="https://arxiv.org/abs/2606.09426">WeaveBench</a> 专门构建需要混合操作的任务。对本项目最务实的分工是：先通过文件与代码接口生成并量化回读，再查看渲染预览，仅在出现显示异常时进入目标软件 GUI 定位。</p>
+<h3>可借鉴的开源生态与本地选型</h3>
+<div class="table"><table><thead><tr><th>技术方向</th><th>代表性开源项目</th><th>本项目落地选择</th></tr></thead><tbody>
+<tr><td>组织与执行</td><td><a href="https://github.com/OpenDCAI/Coding2Anything">Coding2Anything</a> 研究目录，<a href="https://github.com/HKUDS/CLI-Anything">CLI-Anything</a> 命令封装，<a href="https://github.com/flowith-ai/awesome-gpt-6.3-astra">Astra</a> 案例配方</td><td>借鉴任务拆解，自行实现本地隔离执行与回读；配方用于指导运镜与迭代，不能替代真实工程与资产。</td></tr>
+<tr><td>动画与科研绘图</td><td><a href="https://github.com/ianhuang0630/BlenderAlchemyOfficial">BlenderAlchemy</a> 渲染反馈迭代，<a href="https://github.com/matplotlib/matplotlib">Matplotlib</a> 矢量绘图</td><td>采用 <code>bpy</code> 与 Matplotlib，完整保留可编辑 <code>.blend</code> 场景与原始 CSV 数据。</td></tr>
+<tr><td>CAD 与 BIM</td><td><a href="https://github.com/mozman/ezdxf">ezdxf</a> 与 <a href="https://github.com/IfcOpenShell/IfcOpenShell">IfcOpenShell</a></td><td>直接读写原生 DXF 与 IFC4；未自动操控 AutoCAD，未生成 DWG。</td></tr>
+<tr><td>工业设计</td><td><a href="https://github.com/CadQuery/cadquery">CadQuery</a> 参数化实体，<a href="https://github.com/mikedh/trimesh">Trimesh</a> 网格分析</td><td>当前使用 <code>bpy</code> + <code>BMesh</code> 建模与封闭性检验；如需精确 B-Rep 与 STEP 交换可另接 CadQuery。</td></tr>
+<tr><td>演示文稿</td><td><a href="https://github.com/icip-cas/PPTAgent">PPTAgent</a> 布局规划，<a href="https://github.com/gitbrent/PptxGenJS">PptxGenJS</a> 原生对象生成</td><td>采用本地 Artifact Tool 写原生 PPTX 并以 LibreOffice 转档预览；其余五个案例可脱离该运行时独立运行。</td></tr>
 </tbody></table></div>
-<p><a href="coding2anything.html">深入调研、评测方法与 71 条文献索引 →</a>　<a href="https://arxiv.org/abs/2612.11844">综述原文 ↗</a></p></section>
-</main><footer><div><a href="#sop">返回原理</a><a href="../README.md">运行说明</a><a href="assessment.json">查看全部验收值</a></div></footer></body></html>
+<div class="cross-links">
+<a class="cross-card" href="agent-native-software.html"><b>Agent Native Software 深度研究综述 →</b><span>18 个软件的 CLI / API / SDK 能力对照表、Blender / CAD / PPT 漏检反例、双层接口架构设计与具身智能延伸。</span></a>
+<a class="cross-card" href="coding2anything.html"><b>Coding2Anything 研究地图与 71 条文献库 →</b><span>离线可检索的 7 大领域 71 篇论文索引、开源项目横向对比、本机两版运镜滑块对照与后续实验设计。</span></a>
+</div></section>
+</main>
+<footer class="site-footer"><div class="wrap"><div>ASTRA BLENDER · Coding2Anything 制作与评测手册 · 2026.12.16</div><div class="footer-links"><a href="#overview">返回顶部 ↑</a><a href="acceptance.html">四层验收</a><a href="agent-native-software.html">Agent Native 综述</a><a href="coding2anything.html">71 条文献</a><a href="blender-pipeline.html">Blender 拆解</a><a href="gallery.html">样片实验</a><a href="assessment.json">自检 JSON</a><a href="acceptance.json">四层 JSON</a><a href="../README.md">README</a></div></div></footer></body></html>

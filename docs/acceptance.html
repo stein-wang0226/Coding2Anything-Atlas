@@ -1,51 +1,86 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>怎样发现“生成和检查一起错了” · 四层验收实录</title>
+<title>四层独立验收实录 · Astra Blender</title>
+<link rel="stylesheet" href="report.css">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f7f6ef;color:#17383b;font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-header{background:#10383a;color:#fffaf0;padding:46px 0}main,header div{width:min(1080px,91%);margin:auto}
-h1,h2,h3{line-height:1.35;letter-spacing:-.025em}h1{font-size:clamp(29px,4vw,48px);margin:.45em 0}
-h2{font-size:clamp(24px,3vw,32px)}h3{font-size:20px}a{color:#08615c;text-underline-offset:4px}
-header a{color:#b2f3dc}header p{max-width:800px;color:#ecf4e8}section{padding:28px 0 36px;border-bottom:1px solid #c1d1c8}
-small{font-weight:700;letter-spacing:.09em;color:#a2522a}header small{color:#ffd396}
-.split{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px}figure{margin:0}
-img{width:100%;display:block;max-height:290px;object-fit:contain;background:#202830}figcaption{padding:8px 0}
-aside{background:#e2ede7;padding:16px 21px;border-left:4px solid #14746b}nav{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:22px}
-button{background:transparent;color:inherit;cursor:pointer;padding:8px 16px;font:inherit;border:1px solid #a0bcb2;border-radius:5px}
-button[aria-pressed=true]{background:#143f40;color:#fff6d8}button:hover{border-color:#143f40}
-table{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}th,td{text-align:left;border-bottom:1px solid #cedad2;padding:9px 12px}
-th{background:#e3ece5}td:nth-child(2),code,pre{font:14px/1.65 ui-monospace,Menlo,monospace}td:last-child{color:#076159}
-.scroll,pre{overflow:auto;margin-top:22px}code{overflow-wrap:anywhere}pre{background:#123a3b;color:#fff4d7;padding:18px}
-@media(max-width:730px){.split{grid-template-columns:1fr}button{font-size:14px;padding:7px 10px}header{padding:28px 0}}
-@media print{article[hidden]{display:block}article{break-before:page}nav{display:none}table{min-width:0}}
-</style></head>
-<body><header><div><small>ASTRA BLENDER　/　2026.12.16　/　四层验收</small>
-<h1>几何尺寸对了，为什么图纸还会错？</h1>
-<p>旧检查读到了正确的 7,260 毫米，图上却写着 726,000。我们把设计要求和生成配置分开，直接读取交付文件，再对照实际显示效果。这次发现并修正了两处标注错误。</p>
-<a href="index.html#judge">返回统一报告</a>　<a href="#results">六例实测</a>　<a href="#run">本地执行</a>　<a href="acceptance.json">完整 JSON</a></div></header>
+.case-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  margin: 18px 0 22px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.case-tabs button {
+  padding: 9px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.case-tabs button:hover { background: rgba(255, 255, 255, 0.72); color: var(--ink); border-color: transparent; }
+.case-tabs button[aria-pressed="true"] { background: var(--hero-bg); color: #fff6da; border-color: var(--hero-bg); box-shadow: var(--shadow-sm); }
+.case-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px 26px;
+  box-shadow: var(--shadow-sm);
+}
+.case-card .split { margin-top: 0; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr); align-items: center; }
+.case-card img, #cad img { max-height: 296px; object-fit: contain; background: #1c242b; border-radius: var(--radius-sm); }
+.case-card h3 { margin: 6px 0 10px; font-size: 20px; }
+.case-card .meta-links { display: flex; flex-wrap: wrap; gap: 10px 18px; font-weight: 600; font-size: 14px; margin-top: 10px; }
+.case-card .fp { font-size: 13px; color: var(--ink-subtle); margin: 14px 0 0; }
+.case-card td:nth-child(2), .case-card td:nth-child(3), .case-card td:nth-child(4) { font-family: var(--font-mono); font-size: 13.5px; }
+.case-card td:last-child { color: var(--brand); font-weight: 600; white-space: nowrap; }
+#cad figure { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow-sm); }
+#cad figcaption { padding: 8px 4px 2px; margin: 0; }
+@media (max-width: 820px) {
+  .case-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .case-card { padding: 18px; }
+  .case-card .split { grid-template-columns: 1fr; }
+}
+@media print {
+  article[hidden] { display: block; }
+  article { break-before: page; }
+  .case-tabs { display: none; }
+}
+</style></head><body>
+<div class="site-bar"><div class="wrap"><a class="site-brand" href="index.html">ASTRA BLENDER · C2A</a><div class="site-links" aria-label="站内报告切换"><a href="index.html">制作与评测手册</a><a href="acceptance.html" aria-current="page">四层验收</a><a href="agent-native-software.html">Agent Native 综述</a><a href="coding2anything.html">研究地图 · 71 文献</a><a href="blender-pipeline.html">Blender 工程拆解</a><a href="gallery.html">样片与画质实验</a></div></div></div>
+<header class="hero"><div class="wrap"><div class="eyebrow">INDEPENDENT ACCEPTANCE · 2026.12.16</div>
+<h1>四层独立验收实录</h1>
+<p>把设计基准与生成配置解耦，在独立进程中回读 6 类原生文件并核对 59 个可测字段，再结合图像扫描与指纹绑定的抽样目检——防止“生成与自检一起错”。</p>
+<div class="hero-actions"><a class="primary" href="#cad">看 100 倍标注反例 ↓</a><a href="#results">6 案例 59 字段快照 ↓</a><a href="#run">命令与待审流转 ↓</a><a class="badge-pass" href="acceptance.json">✓ 6 / 6 四层通过</a></div></div></header>
+<nav class="toc" aria-label="本页目录"><div class="toc-inner"><span class="toc-label">目录</span><a href="#cad">01 故障反例</a><a href="#results">02 59 字段快照</a><a href="#criteria">03 判定标准</a><a href="#run">04 命令与待审</a></div></nav>
 <main>
-<section id="cad"><small>01　/　失败样例</small><h2>同一张图，标注放大了 100 倍</h2>
+<section id="cad"><div class="eyebrow">01 / DEFECT CASE</div><h2>故障反例：100 倍标注偏差</h2>
 <div class="split">
-<figure><a href="examples/arcade-before.svg"><img src="examples/arcade-before.svg" alt="旧图，标注放大一百倍"></a><figcaption>旧版错误标注　<b>726000　/　2100000</b></figcaption></figure>
-<figure><a href="../artifacts/arcade/arcade.svg"><img src="../artifacts/arcade/arcade.svg" alt="修正后的拱廊标注"></a><figcaption>修正版标注　<b>7260　/　21000</b> mm</figcaption></figure>
+<figure><a href="examples/arcade-before.svg"><img src="examples/arcade-before.svg" alt="旧图，标注放大一百倍"></a><figcaption>旧版错误标注 · <b>726000 / 2100000</b>（DIMLFAC = 100）</figcaption></figure>
+<figure><a href="../artifacts/arcade/arcade.svg"><img src="../artifacts/arcade/arcade.svg" alt="修正后的拱廊标注"></a><figcaption>修正后标注 · <b>7260 / 21000</b> mm（DIMLFAC = 1）</figcaption></figure>
 </div>
-<p>点击任一图可放大。旧图的尺寸样式比例 DIMLFAC 为 100。几何端点和标注测量值正确，写入图形块的文字却多了两个零。现在 <a href="../c2a/cad.py">生成代码</a> 显式设为 1，<a href="../c2a/judges/native.py">独立读取器</a> 另行读取图形块里的实际标注，与基准逐项对照。</p>
-<aside>另一个故障试验把生成配置和自检预期一起改成 7,310 mm。原自检接受了这份图纸。独立检查仍要求 7,260 mm，在临时目录就拦截了错误的交付。另有空白预览、重复页、过期复核、拒绝记录、损坏文件等对照。<a href="../tests/test_judges.py">查看新增的 9 项测试</a>。</aside></section>
-<section id="results"><small>02　/　交付快照</small><h2>6 个案例通过，逐项对照 59 个字段</h2>
-<p>前三层只统计可测字段。第四层检查实际图像和抽样目检记录，单独列示。以下结果来自本次严格验收的固定快照。点击项目切换证据。</p>
-<nav aria-label="选择案例"><button data-key="flight" aria-pressed="false">Blender 动画</button>
-<button data-key="arcade" aria-pressed="true">二维 CAD</button>
-<button data-key="pavilion" aria-pressed="false">建筑 BIM</button>
-<button data-key="lantern" aria-pressed="false">工业设计</button>
-<button data-key="trajectory" aria-pressed="false">科研绘图</button>
-<button data-key="showcase" aria-pressed="false">PPT</button>
-</nav>
-<article id="flight" hidden><div class="split"><a href="../outputs/flight/flight.jpg"><img src="../outputs/flight/flight.jpg" alt="Blender 动画抽检预览"></a><div><small>Blender 动画　/　flight</small>
+<p>点击任一图可放大。旧图的尺寸样式比例 <code>DIMLFAC</code> 为 100：几何端点与标注测量值都读出 7,260 mm，写入图形块的显示文字却多了两个零。现已在 <a href="../c2a/cad.py">生成代码</a> 中显式设 <code>DIMLFAC = 1</code>，并由 <a href="../c2a/judges/native.py">独立读取器</a> 额外读取图形块中的实际显示标注与基准逐项比对。</p>
+<aside><b>独立基准拦截测试：</b>另一项故障实验将生成配置与自检预期同时改为 7,310 mm——原生成端自检放行，独立检查仍按 <code>7,260 mm</code> 基准在临时目录拦截。其余还覆盖空白预览、重复页、过期复核、拒绝记录、损坏文件等 9 项反例，见 <a href="../tests/test_judges.py">tests/test_judges.py</a>。</aside></section>
+<section id="results"><div class="eyebrow">02 / SNAPSHOT</div><h2>59 字段实测快照（6 / 6 通过）</h2>
+<p class="intro">前三层（格式、几何/结构、需求）统计 59 个客观字段；第四层（视觉）由程序扫描与指纹绑定的抽样目检组成。点击下方标签切换各案例证据。</p>
+<div class="case-tabs" role="group" aria-label="选择案例"><button type="button" data-key="flight" aria-pressed="false">Blender 动画</button>
+<button type="button" data-key="arcade" aria-pressed="true">二维 CAD</button>
+<button type="button" data-key="pavilion" aria-pressed="false">建筑 BIM</button>
+<button type="button" data-key="lantern" aria-pressed="false">工业设计</button>
+<button type="button" data-key="trajectory" aria-pressed="false">科研绘图</button>
+<button type="button" data-key="showcase" aria-pressed="false">PPT 演示</button>
+</div>
+<article id="flight" class="case-card" hidden><div class="split"><a href="../outputs/flight/flight.jpg"><img src="../outputs/flight/flight.jpg" alt="Blender 动画抽检预览"></a><div><div class="eyebrow">Blender 动画 · flight</div>
 <h3>机位有向前穿越感，石柱遮挡后露出灯塔，片尾平稳。</h3><p>检查原片 12 格抽帧，近处拱柱逐渐出画，灯塔由右侧露出，末段位置变化减小。抽帧无法排除帧间穿模。</p>
-<p>已检查 1 份预览，另解码 144 帧，未见黑帧或相邻重复帧。<br>复核者为 Codex · 人工智能抽样目检。</p>
-<a href="../outputs/flight/flight.mp4">打开主产物或数据</a>　<a href="../artifacts/flight/receipt.json">文件清单</a>
+<p class="sub">已检查 1 份预览，另解码 144 帧，未见黑帧或相邻重复帧 · 复核者：Codex（抽样目检）</p>
+<div class="meta-links"><a href="../outputs/flight/flight.mp4">打开主产物 MP4</a><a href="../artifacts/flight/receipt.json">文件清单</a></div>
 </div></div>
-<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取的字段</th><th>独立目标</th><th>实测</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>streams</td><td>[h264, aac]</td><td>[h264, aac]</td><td>通过</td></tr>
+<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取字段</th><th>独立目标</th><th>实测值</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>streams</td><td>[h264, aac]</td><td>[h264, aac]</td><td>通过</td></tr>
 <tr><td>格式</td><td>blend_camera</td><td>PERSP</td><td>PERSP</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>frames</td><td>144</td><td>144</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>fps</td><td>24/1</td><td>24/1</td><td>通过</td></tr>
@@ -58,13 +93,13 @@ th{background:#e3ece5}td:nth-child(2),code,pre{font:14px/1.65 ui-monospace,Menlo
 <tr><td>需求</td><td>lens_mm</td><td>[27, 24, 22, 25, 28]</td><td>[27, 24, 22, 25, 28]</td><td>通过</td></tr>
 <tr><td>需求</td><td>forward</td><td>true</td><td>true</td><td>通过</td></tr>
 </tbody></table></div>
-<p>复核指纹 <code>ac466efe87a8b6407623500d499468606b93903ec1a4b0400e7c3a19f93835b4</code></p></article>
-<article id="arcade" ><div class="split"><a href="../artifacts/arcade/arcade.svg"><img src="../artifacts/arcade/arcade.svg" alt="二维 CAD抽检预览"></a><div><small>二维 CAD　/　arcade</small>
+<p class="fp">复核指纹 <code>ac466efe87a8b6407623500d499468606b93903ec1a4b0400e7c3a19f93835b4</code></p></article>
+<article id="arcade" class="case-card"><div class="split"><a href="../artifacts/arcade/arcade.svg"><img src="../artifacts/arcade/arcade.svg" alt="二维 CAD 抽检预览"></a><div><div class="eyebrow">二维 CAD · arcade</div>
 <h3>正立面和柱网清晰分开，标注可读。</h3><p>打开修订后 SVG，立面和柱网分开，黄色标注分别为 7260 和 21000。缩略显示时细线和字偏小，建议放大核对。</p>
-<p>已检查 1 份预览。<br>复核者为 Codex · 人工智能抽样目检。</p>
-<a href="../artifacts/arcade/arcade.dxf">打开主产物或数据</a>　<a href="../artifacts/arcade/receipt.json">文件清单</a>
+<p class="sub">已检查 1 份预览 · 复核者：Codex（抽样目检）</p>
+<div class="meta-links"><a href="../artifacts/arcade/arcade.dxf">打开主产物 DXF</a><a href="../artifacts/arcade/receipt.json">文件清单</a></div>
 </div></div>
-<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取的字段</th><th>独立目标</th><th>实测</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>units</td><td>4</td><td>4</td><td>通过</td></tr>
+<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取字段</th><th>独立目标</th><th>实测值</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>units</td><td>4</td><td>4</td><td>通过</td></tr>
 <tr><td>格式</td><td>audit_errors</td><td>0</td><td>0</td><td>通过</td></tr>
 <tr><td>格式</td><td>svg</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>arcs</td><td>4</td><td>4</td><td>通过</td></tr>
@@ -76,13 +111,13 @@ th{background:#e3ece5}td:nth-child(2),code,pre{font:14px/1.65 ui-monospace,Menlo
 <tr><td>需求</td><td>displayed_mm</td><td>[7260, 21000]</td><td>[7260, 21000]</td><td>通过</td></tr>
 <tr><td>需求</td><td>axes_mm</td><td>[0, 7000, 14000, 21000]</td><td>[0, 7000, 14000, 21000]</td><td>通过</td></tr>
 </tbody></table></div>
-<p>复核指纹 <code>7bc848584a254b790a3eaada1f71198a0564be5d98618fe4c3814d834a298942</code></p></article>
-<article id="pavilion" hidden><div class="split"><a href="../artifacts/pavilion/pavilion.png"><img src="../artifacts/pavilion/pavilion.png" alt="建筑 BIM抽检预览"></a><div><small>建筑 BIM　/　pavilion</small>
+<p class="fp">复核指纹 <code>7bc848584a254b790a3eaada1f71198a0564be5d98618fe4c3814d834a298942</code></p></article>
+<article id="pavilion" class="case-card" hidden><div class="split"><a href="../artifacts/pavilion/pavilion.png"><img src="../artifacts/pavilion/pavilion.png" alt="建筑 BIM 抽检预览"></a><div><div class="eyebrow">建筑 BIM · pavilion</div>
 <h3>格栅连续，两侧挑檐与采光带可区分。</h3><p>斜视图中两侧檐板与中央格栅可区分，前排柱脚清晰，后排局部被屋檐遮挡。</p>
-<p>已检查 1 份预览。<br>复核者为 Codex · 人工智能抽样目检。</p>
-<a href="../artifacts/pavilion/pavilion.ifc">打开主产物或数据</a>　<a href="../artifacts/pavilion/receipt.json">文件清单</a>
+<p class="sub">已检查 1 份预览 · 复核者：Codex（抽样目检）</p>
+<div class="meta-links"><a href="../artifacts/pavilion/pavilion.ifc">打开主产物 IFC</a><a href="../artifacts/pavilion/receipt.json">文件清单</a></div>
 </div></div>
-<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取的字段</th><th>独立目标</th><th>实测</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>schema</td><td>IFC4</td><td>IFC4</td><td>通过</td></tr>
+<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取字段</th><th>独立目标</th><th>实测值</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>schema</td><td>IFC4</td><td>IFC4</td><td>通过</td></tr>
 <tr><td>格式</td><td>metres</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>storeys</td><td>1</td><td>1</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>elements</td><td>62</td><td>62</td><td>通过</td></tr>
@@ -94,13 +129,13 @@ th{background:#e3ece5}td:nth-child(2),code,pre{font:14px/1.65 ui-monospace,Menlo
 <tr><td>需求</td><td>rows_m</td><td>[-3.63, 3.63]</td><td>[-3.63, 3.63]</td><td>通过</td></tr>
 <tr><td>需求</td><td>height_m</td><td>3.6</td><td>3.6</td><td>通过</td></tr>
 </tbody></table></div>
-<p>复核指纹 <code>74f8a6e6ffb18dbda3569047a936d6a66488a22bf153e5cf88843607fb71ee86</code></p></article>
-<article id="lantern" hidden><div class="split"><a href="../artifacts/lantern/shade.png"><img src="../artifacts/lantern/shade.png" alt="工业设计抽检预览"></a><div><small>工业设计　/　lantern</small>
+<p class="fp">复核指纹 <code>74f8a6e6ffb18dbda3569047a936d6a66488a22bf153e5cf88843607fb71ee86</code></p></article>
+<article id="lantern" class="case-card" hidden><div class="split"><a href="../artifacts/lantern/shade.png"><img src="../artifacts/lantern/shade.png" alt="工业设计抽检预览"></a><div><div class="eyebrow">工业设计 · lantern</div>
 <h3>肋纹连续，釉面和金色收边清楚。</h3><p>釉面肋纹从颈部连续延伸到底沿，顶部挂口和上下金色收边均清晰。只检查了一个视角。</p>
-<p>已检查 1 份预览。<br>复核者为 Codex · 人工智能抽样目检。</p>
-<a href="../artifacts/lantern/shade.blend">打开主产物或数据</a>　<a href="../artifacts/lantern/receipt.json">文件清单</a>
+<p class="sub">已检查 1 份预览 · 复核者：Codex（抽样目检）</p>
+<div class="meta-links"><a href="../artifacts/lantern/shade.blend">打开主产物 BLEND</a><a href="../artifacts/lantern/receipt.json">文件清单</a></div>
 </div></div>
-<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取的字段</th><th>独立目标</th><th>实测</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>materials</td><td>2</td><td>2</td><td>通过</td></tr>
+<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取字段</th><th>独立目标</th><th>实测值</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>materials</td><td>2</td><td>2</td><td>通过</td></tr>
 <tr><td>格式</td><td>mesh</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>closed</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>positive_volume</td><td>true</td><td>true</td><td>通过</td></tr>
@@ -108,13 +143,13 @@ th{background:#e3ece5}td:nth-child(2),code,pre{font:14px/1.65 ui-monospace,Menlo
 <tr><td>需求</td><td>diameter_mm</td><td>228</td><td>228</td><td>通过</td></tr>
 <tr><td>需求</td><td>ribs</td><td>36</td><td>36</td><td>通过</td></tr>
 </tbody></table></div>
-<p>复核指纹 <code>e6fd3aa526cb865679b810c867ff261d77396dfdf213f052f5835d0773b6ed9a</code></p></article>
-<article id="trajectory" hidden><div class="split"><a href="../artifacts/trajectory/trajectory.png"><img src="../artifacts/trajectory/trajectory.png" alt="科研绘图抽检预览"></a><div><small>科研绘图　/　trajectory</small>
+<p class="fp">复核指纹 <code>e6fd3aa526cb865679b810c867ff261d77396dfdf213f052f5835d0773b6ed9a</code></p></article>
+<article id="trajectory" class="case-card" hidden><div class="split"><a href="../artifacts/trajectory/trajectory.png"><img src="../artifacts/trajectory/trajectory.png" alt="科研绘图抽检预览"></a><div><div class="eyebrow">科研绘图 · trajectory</div>
 <h3>坐标、单位、标记和出处清晰，无文字重叠。</h3><p>两张曲线图的纵轴分别标明场景高度和毫米焦距，时间刻度、空心标记和数据来源均可辨认。</p>
-<p>已检查 1 份预览。<br>复核者为 Codex · 人工智能抽样目检。</p>
-<a href="../artifacts/trajectory/flight.csv">打开主产物或数据</a>　<a href="../artifacts/trajectory/receipt.json">文件清单</a>
+<p class="sub">已检查 1 份预览 · 复核者：Codex（抽样目检）</p>
+<div class="meta-links"><a href="../artifacts/trajectory/flight.csv">打开主数据 CSV</a><a href="../artifacts/trajectory/receipt.json">文件清单</a></div>
 </div></div>
-<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取的字段</th><th>独立目标</th><th>实测</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>pdf</td><td>true</td><td>true</td><td>通过</td></tr>
+<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取字段</th><th>独立目标</th><th>实测值</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>pdf</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>格式</td><td>svg_labels</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>rows</td><td>[144, 144]</td><td>[144, 144]</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>columns</td><td>19</td><td>19</td><td>通过</td></tr>
@@ -123,13 +158,13 @@ th{background:#e3ece5}td:nth-child(2),code,pre{font:14px/1.65 ui-monospace,Menlo
 <tr><td>需求</td><td>matching_motion</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>需求</td><td>min_height</td><td>1.05</td><td>1.05</td><td>通过</td></tr>
 </tbody></table></div>
-<p>复核指纹 <code>c04f2e85501a28ce38be7cd84e82490cade2403cd3732d7e6b3fd718d2930799</code></p></article>
-<article id="showcase" hidden><div class="split"><a href="../artifacts/showcase/page-2.png"><img src="../artifacts/showcase/page-2.png" alt="PPT抽检预览"></a><div><small>PPT　/　showcase</small>
+<p class="fp">复核指纹 <code>c04f2e85501a28ce38be7cd84e82490cade2403cd3732d7e6b3fd718d2930799</code></p></article>
+<article id="showcase" class="case-card" hidden><div class="split"><a href="../artifacts/showcase/page-2.png"><img src="../artifacts/showcase/page-2.png" alt="PPT 抽检预览"></a><div><div class="eyebrow">PPT 演示 · showcase</div>
 <h3>四页的标题、图表和图像没有明显裁切或遮挡。</h3><p>查看 LibreOffice 导出的四页缩略图，标题、主体图和第 2 页的五个数据标签可见。未在 PowerPoint 内确认字体。</p>
-<p>已检查 4 份预览。<br>复核者为 Codex · 人工智能抽样目检。</p>
-<a href="../artifacts/showcase/showcase.pptx">打开主产物或数据</a>　<a href="../artifacts/showcase/receipt.json">文件清单</a>
+<p class="sub">已检查 4 份预览 · 复核者：Codex（抽样目检）</p>
+<div class="meta-links"><a href="../artifacts/showcase/showcase.pptx">打开主产物 PPTX</a><a href="../artifacts/showcase/receipt.json">文件清单</a></div>
 </div></div>
-<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取的字段</th><th>独立目标</th><th>实测</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>package</td><td>true</td><td>true</td><td>通过</td></tr>
+<div class="scroll"><table><thead><tr><th>层次</th><th>实际读取字段</th><th>独立目标</th><th>实测值</th><th>判定</th></tr></thead><tbody><tr><td>格式</td><td>package</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>格式</td><td>pdf</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>charts_on</td><td>[2]</td><td>[2]</td><td>通过</td></tr>
 <tr><td>几何或结构</td><td>workbooks</td><td>1</td><td>1</td><td>通过</td></tr>
@@ -140,37 +175,36 @@ th{background:#e3ece5}td:nth-child(2),code,pre{font:14px/1.65 ui-monospace,Menlo
 <tr><td>需求</td><td>workbook_matches</td><td>true</td><td>true</td><td>通过</td></tr>
 <tr><td>需求</td><td>title</td><td>暮潮</td><td>暮潮</td><td>通过</td></tr>
 </tbody></table></div>
-<p>复核指纹 <code>dfa429908d4dbd2c6cea7ba2222dab18af88dd269165a128000502ff2b27b4b3</code></p></article>
-
+<p class="fp">复核指纹 <code>dfa429908d4dbd2c6cea7ba2222dab18af88dd269165a128000502ff2b27b4b3</code></p></article>
 </section>
-<section><small>03　/　判定依据</small><h2>先写目标，再核对文件和画面</h2>
+<section id="criteria"><div class="eyebrow">03 / CRITERIA</div><h2>四层判定标准与边界</h2>
 <ol>
-<li><b>格式</b>　检查编码、单位、文档包或原生结构。读取失败会阻止依赖该结果的判断。</li>
-<li><b>几何或结构</b>　核对柱心与实体、网格封闭性、图表所在页、时间序列形状等。</li>
-<li><b>需求</b>　将实测值与 <a href="../acceptance/baseline.json">单独保存的目标</a> 比较。读取器不会向生成器索取正确答案。</li>
-<li><b>视觉</b>　<a href="../c2a/judges/visual.py">程序</a>检查灰度标准差、最小尺寸、重复页及视频黑帧和相邻重复。Codex 检视图像，<a href="../acceptance/reviews.json">记录意见</a>与该版文件和要求的指纹绑定。</li>
+<li><b>格式层：</b>检查编码、单位、文档包与原生结构；读取失败即阻断后续所有判定。</li>
+<li><b>几何与结构层：</b>核对柱心与实体、网格封闭性、图表所在页、时间序列形状等。</li>
+<li><b>需求层：</b>将实测值与 <a href="../acceptance/baseline.json">独立保存的目标基准</a> 比对，读取器不向生成器索取预期值。</li>
+<li><b>视觉层：</b><a href="../c2a/judges/visual.py">自动扫描</a> 检查灰度标准差、最小尺寸、重复页与视频黑帧/重复帧；抽样目检在 <a href="../acceptance/reviews.json">reviews.json</a> 中与该版文件和基准指纹强绑定。</li>
 </ol>
-<p>基准写于已有作品之后。用户明确指定《暮潮》6 秒和 720p，其他具体参数由项目历史样例整理而来。需求是摘要，无法自动证明自然语言理解正确。生成与判定代码由同一个 Agent 编写，读取进程和目标数据分开，未做第三方盲评。可修改仓库的人也能改基准与意见，指纹只用于识别版本变化。</p>
-<p>视觉程序以亮度标准差低于 3 或短边小于 120 像素标记异常。检查对象包括 SVG 实际栅格化结果、交付的 PNG 预览和解码视频。未对每次判定都重新渲染全部工程或执行 PowerPoint。目检不能代替审美盲评、结构审查和制造验证。</p>
+<p class="sub">适用边界：基准整理自已有作品与明确需求；生成与读取代码同由 Agent 编写（但进程与数据隔离），未做第三方人工盲评。视觉程序以亮度标准差 &lt; 3 或短边 &lt; 120 px 标记异常，目检不能替代审美盲评、结构审查与可制造性认证。</p>
 </section>
-<section id="run"><small>04　/　命令与状态</small><h2>怎么运行，怎样处理待审？</h2>
-<p>进入实际项目根目录。初次运行参考 <a href="../README.md">环境说明</a>。旧的 verify 检查交付清单与生成参数，独立 judge 另行回读。两者可组合使用。</p>
+<section id="run"><div class="eyebrow">04 / USAGE</div><h2>运行命令与待审流转</h2>
+<p class="intro">在项目根目录执行（环境准备见 <a href="../README.md">README</a>）。生成端 <code>verify</code> 查清单与自洽，独立 <code>judge</code> 做四层回读，两者可组合运行。</p>
 <pre>python3 -B -m c2a verify all
 python3 -B -m c2a judge all --report work/strict-review.json
 python3 -B -m unittest discover -s tests -v</pre>
-<p>全量重建时使用新路径。<code>--judge</code> 在每个案例交付前执行自动检查。影片只重渲第 83 帧并完整解码原片。新建的六份产物在本机都通过自动检查，六份目检均因指纹变化进入待审，严格命令返回 2。</p>
+<p>全量重建并串联自动验收请指定新目录。新生成的产物因内容指纹变化，目检项自动进入 <code>pending</code>，严格命令返回退出码 <code>2</code>：</p>
 <pre>python3 -B -m c2a build all --judge --out work/new01 --report work/new01-build.json
 python3 -B -m c2a judge all --out work/new01 --report work/new01-review.json</pre>
-<p>严格模式下，0 表示四层通过，1 表示检查失败、读取出错或明确拒绝，2 表示只有目检待完成。命令行用法错误也可能返回 2，应检查报告是否成功生成。只想看自动结果时可用 <code>judge --automatic</code>。报告里的 pending 仍表示待审。</p>
-<details><summary>怎样为新版本保存目检结论？</summary>
-<p>打开新版本实际文件和预览，按报告中 visual.rubric 核对。逐案记录 reviewer、date、note、verdict（accept 或 reject），并将该版 visual.fingerprint 写入单独保存的 reviews.json 对应案例。更新前先保留旧版复核记录。重新运行严格判定。未查看产物时不要复制指纹。当前仓库每个案例只保留一个有效版本的意见。</p>
-<p>新增案例时先写需求和目标，再补充专属原生读取器、预览清单、检查规则和应失败的测试。已有六套规则不会自动迁移到任意新任务。</p></details>
+<aside><b>退出码约定：</b><code>0</code> = 四层全过；<code>1</code> = 检查失败、读取报错或明确拒绝；<code>2</code> = 自动层通过、仅余目检待审（命令行用法错误亦可能返回 2，请核对报告文件）。仅运行自动层可加 <code>judge --automatic</code>。</aside>
+<details><summary>如何为新版本记录目检结论？</summary>
+<p>打开新版本真实文件与预览，按报告中 <code>visual.rubric</code> 核对后，在 <code>acceptance/reviews.json</code> 中逐案记录 <code>reviewer</code>、<code>date</code>、<code>note</code>、<code>verdict</code>（<code>accept</code> / <code>reject</code>）及该版 <code>visual.fingerprint</code>，再重跑严格判定。未查验产物前切勿复制指纹。</p>
+<p>新增案例须先写独立需求与基准，再补充专属原生读取器、预览清单与负例测试。</p></details>
 </section></main>
+<footer class="site-footer"><div class="wrap"><div>ASTRA BLENDER · 四层独立验收实录 · 2026.12.16</div><div class="footer-links"><a href="#cad">返回顶部 ↑</a><a href="index.html">制作与评测手册</a><a href="agent-native-software.html">Agent Native 综述</a><a href="coding2anything.html">71 文献地图</a><a href="blender-pipeline.html">Blender 拆解</a><a href="gallery.html">样片实验</a><a href="acceptance.json">验收 JSON</a></div></div></footer>
 <script>
-const buttons = document.querySelectorAll('nav button');
+const buttons = document.querySelectorAll('.case-tabs button');
 function display(id){
  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.key===id));
- for(const a of document.querySelectorAll('article'))a.hidden=a.id!==id;
+ for(const a of document.querySelectorAll('article.case-card'))a.hidden=a.id!==id;
 }
 for(const b of buttons)b.onclick=()=>display(b.dataset.key);
 </script></body></html>

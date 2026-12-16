@@ -1,19 +1,56 @@
-# Astra Blender · Coding2Anything 制作与评测
+# Astra Blender · Coding2Anything 制作与评测工作台
 
-[六个案例与操作手册](docs/index.html) · [逐项验收结果](docs/assessment.json) · [研究地图与开源项目](docs/coding2anything.html) · [动画制作详解](docs/blender-pipeline.html)
+基于本地代码驱动的多领域数字资产生成与独立验收工作台。Agent 根据需求编写结构化参数（JSON）与本地适配器，运行时在隔离解释器中调用原生软件库生成可编辑工程文件，并经回读测量与 SHA-256 清单闭环验收（仅修改自然语言 `brief` 不会自动改变模型）。
 
-保留原有四部影片和制作工具。新增六个可独立验收的样例。Agent 根据需求编写 JSON 和适配器，运行时在本地执行已有代码。只改自然语言 brief 不会改模型。
+---
 
-| 案例 | 主文件 | 输入和回读 |
+## HTML 报告导览（共 6 篇，支持离线打开）
+
+| 报告入口 | 核心内容 | 配套数据 |
 |---|---|---|
-| flight | [工程](outputs/flight/flight.blend) · [成片](outputs/flight/flight.mp4) | 重渲第 83 帧、读取关键帧、完整解码原片 |
-| trajectory | [CSV](artifacts/trajectory/flight.csv) · [SVG](artifacts/trajectory/trajectory.svg) · [PDF](artifacts/trajectory/trajectory.pdf) | 两套真实相机世界矩阵和焦距，每套 144 帧 |
-| arcade | [DXF](artifacts/arcade/arcade.dxf) · [预览](artifacts/arcade/arcade.svg) | 分层实体、两项尺寸和 8 个柱心 |
-| pavilion | [IFC4](artifacts/pavilion/pavilion.ifc) · [BLEND](artifacts/pavilion/pavilion.blend) | 从 arcade 配置读柱网，米制构件可解析、可网格化 |
-| lantern | [BLEND](artifacts/lantern/shade.blend) · [STL](artifacts/lantern/shade.stl) | 重新导入毫米网格，检查封闭边、方向、外径和高度 |
-| showcase | [PPTX](artifacts/showcase/showcase.pptx) · [PDF](artifacts/showcase/showcase.pdf) | 原生文字与图表、内嵌表格、LibreOffice 转档 |
+| **[制作与评测手册](docs/index.html)**（总入口） | 实现架构全览、6 大领域交互式七步 SOP、6 类原生交付物档案、本地复现与接口分工 | [自检结果](docs/assessment.json) |
+| **[四层独立验收实录](docs/acceptance.html)** | 100 倍 CAD 标注偏差故障反例、6 案例 59 个客观字段实测快照、四层判定标准与待审流转 | [四层验收 JSON](docs/acceptance.json) |
+| **[Agent Native Software 综述](docs/agent-native-software.html)** | 18 款软件 [CLI/API/SDK 覆盖表](docs/agent-native-software.html#software)、[三类验收代码与漏检反例](docs/agent-native-software.html#cases)、双层接口架构与 [具身智能延伸](docs/agent-native-software.html#embodied) | 98 项参考来源 |
+| **[Coding2Anything 研究地图](docs/coding2anything.html)** | 概念边界、代表性开源项目、评测基准、本机两版运镜滑块复验与 71 篇离线文献检索 | 71 篇文献库 |
+| **[Blender 工程拆解](docs/blender-pipeline.html)** | 《暮潮》144 帧制作 SOP、交互式 3D 拱门建模画布、144 帧时间轴检查器与《暮潮 II》对照 | [暮潮 II 复现卡](outputs/tidal/tidal_recipe.md) |
+| **[样片画廊与画质实验](docs/gallery.html)** | 四部原创动画样片、自注意力材质/光照对比滑块、分镜研究与本地环境指引 | [参考来源](pipeline/sources.md) |
 
-### 在本项目根目录运行
+---
+
+## 项目目录结构
+
+```text
+astra-blender/
+├── c2a/                  # Coding2Anything 调度框架、6 个领域适配器与独立四层判官（c2a/judges/）
+├── cases/                # 6 个 C2A 案例的声明式任务配置（JSON，支持 depends 拓扑依赖）
+├── artifacts/            # 6 个已验收 C2A 交付物（原生文件、预览图、spec.json、SHA-256 receipt.json）
+├── acceptance/           # 独立验收基准（baseline.json）与指纹绑定的目检记录（reviews.json）
+├── pipeline/             # Blender 程序化动画流水线（渲染、运镜、合成配乐、视频审计）
+├── outputs/              # 4 部独立动画项目（tidal / flight / attention / kinetic），含源码与成片
+├── docs/                 # 6 篇离线 HTML 报告、公共样式表 report.css、验收 JSON 与对比素材
+├── tests/                # 16 项完整性与负例单元测试（7 项框架 + 9 项独立判官）
+├── .agents/skills/       # 本地 Agent Skill（blender-story/SKILL.md）
+└── work/                 # 本地隔离虚拟环境（env / dxf-env / ifc / plot）、渲染工作帧与实验副本（不提交）
+```
+
+> **目录边界说明**：
+> - `outputs/` 保存 4 部完整 Blender 动画项目（含全量 144 帧成片）；`artifacts/` 保存 C2A 框架按统一规范交付并带 SHA-256 回执的 6 类多领域产物。
+> - `docs/assessment.json` 记录生成端 `c2a verify` 自检结果；`docs/acceptance.json` 记录解耦后的独立四层 `c2a judge` 验收结果。根目录 `progress.json` 为最近一轮自动化验收状态快照。
+
+---
+
+## 一、Coding2Anything 六类案例与运行
+
+| 案例 | 主交付文件 | 输入与原生回读检查 |
+|---|---|---|
+| `flight` | [工程](outputs/flight/flight.blend) · [成片](outputs/flight/flight.mp4) | 重渲第 83 帧、核对 5 组相机关键帧、完整解码 144 帧原片 |
+| `trajectory` | [CSV](artifacts/trajectory/flight.csv) · [SVG](artifacts/trajectory/trajectory.svg) · [PDF](artifacts/trajectory/trajectory.pdf) | 逐帧回读两套真实相机世界矩阵与焦距（各 144 帧，最大差 0） |
+| `arcade` | [DXF](artifacts/arcade/arcade.dxf) · [预览](artifacts/arcade/arcade.svg) | 分层实体（73 个）、原生尺寸标注（7,260 / 21,000 mm）与 8 个柱心 |
+| `pavilion` | [IFC4](artifacts/pavilion/pavilion.ifc) · [BLEND](artifacts/pavilion/pavilion.blend) | 复用 `arcade` 柱网转米制，校验 62 个构件解析与三角化网格 |
+| `lantern` | [BLEND](artifacts/lantern/shade.blend) · [STL](artifacts/lantern/shade.stl) | 重导入毫米网格，检查流形封闭边、法向、外径（228 mm）与高度（160 mm） |
+| `showcase` | [PPTX](artifacts/showcase/showcase.pptx) · [PDF](artifacts/showcase/showcase.pdf) | 4 页原生可编辑文字与折线图、内嵌工作簿核对、LibreOffice 转档 |
+
+### 常用运行命令（在项目根目录执行）
 
 ```bash
 python3 -B -m c2a list
@@ -23,119 +60,107 @@ python3 -B -m c2a verify all --out work/run1
 python3 -B -m unittest discover -s tests -v
 ```
 
-将 all 换成任一案例名即可单独运行。build 拒绝覆盖已有案例及报告，重建要换新路径。默认目录 artifacts/ 已有样例。每个案例先在临时目录生成并回读，成功后交付 spec.json、设计文件、预览和带 SHA-256 的 receipt.json。某一项失败时命令退出码为 1，已通过的案例保留。--report 汇总每个案例的结果与可比较指标。PPT 从同一输出根目录读取 flight、trajectory、pavilion 和 lantern。单独重建 PPT 前要先得到四项依赖。
+- 将 `all` 替换为任一案例名即可单独执行。`build` 拒绝覆盖已有案例目录及报告文件，重建须指定新路径。
+- 每个案例先在临时目录生成并回读，全部通过后才原子交付 `spec.json`、设计文件、预览和带 SHA-256 的 `receipt.json`；任一项失败返回退出码 `1`，已通过案例保留。
+- `showcase` 依赖同一输出根目录下的 `flight`、`trajectory`、`pavilion` 与 `lantern`，单独重建前须先备齐这四项。
 
-### 独立验收
+### 自定义改稿与扩展新品类
 
-[四层检查报告](docs/acceptance.html) · [验收值](docs/acceptance.json) · [独立基准](acceptance/baseline.json) · [目检记录](acceptance/reviews.json)
+- **参数变体示例**：复制 `cases/lantern.json` 为 `cases/lantern48.json`，修改 `ribs` 为 `48` 并同步更新 `brief`，然后执行：
+  ```bash
+  python3 -B -m c2a build lantern48 --out work/variant
+  python3 -B -m c2a verify lantern48 --out work/variant
+  ```
+  改几何需重建；手工调整原生文件请另存，直接改动已验收文件会触发哈希校验拦截。
+- **扩展新领域**：在 [c2a/__main__.py](c2a/__main__.py) 的 `RUNTIMES` 注册适配器，实现 `c2a/<adapter>.py` 的 `build(job, path)` 与 `verify(job, path)`，在 `cases/` 下新增配置并按需声明 `depends`。参考 [c2a/cad.py](c2a/cad.py) 与 [tests/test_framework.py](tests/test_framework.py)。
 
-生成端 verify 继续检查配置和产物自洽。judge 在独立进程读回六种实际案例，预期值单独保存在 acceptance/。视觉检查由程序扫描加有记录的抽样目检组成。已有工程和实测值的适用范围见报告。严格版本不会把缺失或过期的目检算作通过。
+---
+
+## 二、独立四层验收（`c2a judge`）
+
+[四层验收报告](docs/acceptance.html) · [验收快照](docs/acceptance.json) · [独立基准](acceptance/baseline.json) · [目检记录](acceptance/reviews.json) · [判官测试](tests/test_judges.py)
+
+生成端 `verify` 检查配置与交付物自洽；独立 `judge` 在隔离进程中回读 6 类原生文件，将 59 个实测字段与单独保存的 `acceptance/baseline.json` 对照，并结合视觉自动扫描（`resvg-py` 栅格化 / 亮度标准差 / 重复页 / 视频黑帧）与指纹绑定的抽样目检（`acceptance/reviews.json`）。严格模式下，缺失或指纹过期的目检不会判作通过。
 
 ```bash
-# Additional dependencies for the independent readers
-uv pip install --python work/dxf-env/bin/python resvg-py==0.5.0
-# Run in a Python environment with Pillow (tested with 12.0.0)
+# 对当前已交付 artifacts/ 执行严格四层验收
 python3 -B -m c2a judge all --report work/judgement.json
+
+# 仅执行自动层（允许视觉目检为 pending，仍拦截 fail）
+python3 -B -m c2a judge all --automatic
+
+# 全量重建并在交付前串联自动判官，再生成待目检队列
 python3 -B -m c2a build all --judge --out work/next --report work/next.json
 python3 -B -m c2a judge all --out work/next --report work/review-queue.json
 ```
 
-第三条验收命令在新文件等待目检时返回 2。自动检查失败、明确拒绝或读取出错返回 1，严格验收全部通过返回 0。仅运行自动部分用 judge --automatic，此选项允许 pending，仍会拒绝 fail。build --judge 在逐项交付前执行自动部分，保留 pending 标记。默认 build 和 verify 保持原行为。各次运行请选新报告路径。
+- **退出码**：`0` = 四层全部通过；`1` = 自动检查失败、明确拒绝或读取报错；`2` = 自动层通过、仅余新版本目检待审（命令行参数错误亦可能返回 `2`，请核对报告文件）。
+- 新增独立验收案例须先依据真实需求编写基准与可测字段，再补充原生读取器、视觉检查与负例测试，避免直接用新输出覆盖目标值。
 
-新增项目需先根据真实需求单独写基准、明确可测字段和目检项目，再实现原生读取器、反例和预览检查。当前六个案例有专用规则，不能仅换项目名套用。每次变更先检查失败证据，避免用新输出覆盖目标值。
+---
 
-### 换机器时准备环境
+## 三、跨机环境准备
 
-已在 Apple Silicon 本机验证。只需查看样例时可直接打开 docs/index.html。安装命令仅用于新环境，已有同名环境时跳过对应步骤。命令行需有 uv、FFmpeg 和 ffprobe。主程序使用 Python 3.10 或以上。下列版本来自本机环境，其他平台需有兼容的二进制包。
+已在 Apple Silicon 本机验证。仅需浏览成果与报告可直接打开 [docs/index.html](docs/index.html)。跨机重建需具备 `uv`、`ffmpeg`、`ffprobe` 与 Python 3.10+（已有同名虚拟环境可跳过对应行）：
 
 ```bash
 uv venv --python 3.13 work/env
 uv pip install --python work/env/bin/python bpy==5.3.1 pillow==13.0.0 numpy==2.5.5 pyyaml==6.0.5
+
 uv venv --python 3.13 work/dxf-env
-uv pip install --python work/dxf-env/bin/python ezdxf==1.4.5 pillow==13.0.0
+uv pip install --python work/dxf-env/bin/python ezdxf==1.4.5 pillow==13.0.0 resvg-py==0.5.0
+
 uv venv --python 3.12 work/ifc
 uv pip install --python work/ifc/bin/python ifcopenshell==0.9.0.post1 numpy==2.5.5
+
 uv venv --python 3.10 work/plot
 uv pip install --python work/plot/bin/python matplotlib==3.10.8 numpy==1.26.4
 export C2A_SCIENCE_PYTHON="$PWD/work/plot/bin/python"
 ```
 
-- 主程序原生使用当前 Python 做绘图，也可像上面这样指定独立环境。其他解释器可用 C2A_FILM_PYTHON、C2A_DESIGN_PYTHON、C2A_ARCHITECTURE_PYTHON、C2A_CAD_PYTHON、C2A_SLIDES_PYTHON 指定绝对路径。建筑预览和相机采集也调用 film 解释器。
-- PPT 重建使用 Codex 桌面运行时。C2A_BUNDLE 默认为 ~/.cache/codex-runtimes/codex-primary-runtime/dependencies，需包含 node/bin/node、node/node_modules/@oai/artifact-tool 和 python/bin/python3。C2A_SLIDE_TOOLS 指向演示工具的 container_tools 目录，默认在本机 Codex 插件缓存里查找。另需 Alibaba PuHuiTi 字体、LibreOffice 的 soffice（可设 C2A_OFFICE）和 Poppler 的 pdftoppm。仓库未分发这些依赖。单独运行 verify showcase 仅读已交付文件及依赖，无需安装制稿软件。
-- 测试中的 DXF 负例需要 CAD 环境。命令行的进程隔离解决不同 SDK 的版本问题，不提供安全沙箱。只运行已审阅的程序。
+- **解释器覆盖**：默认用当前 Python 运行绘图与 `judge` 视觉扫描（需含 Pillow，已测 12.0.0）；也可通过 `C2A_FILM_PYTHON`、`C2A_DESIGN_PYTHON`、`C2A_ARCHITECTURE_PYTHON`、`C2A_CAD_PYTHON`、`C2A_SLIDES_PYTHON`、`C2A_SCIENCE_PYTHON` 指定绝对路径。
+- **PPT 重建依赖**：需 Codex 桌面运行时（`C2A_BUNDLE` 默认 `~/.cache/codex-runtimes/codex-primary-runtime/dependencies`，含 `node`、`@oai/artifact-tool`、`python3`）、`C2A_SLIDE_TOOLS`、`Alibaba PuHuiTi` 字体、LibreOffice `soffice`（可设 `C2A_OFFICE`）和 Poppler `pdftoppm`。单独执行 `verify showcase` 或 `judge showcase` 仅读取交付物，无需制稿运行时。
+- **安全提醒**：独立子进程用于隔离不同 SDK 版本冲突，不构成安全沙箱，仅运行已审阅的本地代码。
 
-### 自定义任务
+---
 
-给 Agent 的示例需求为「复制 lantern 为 lantern48，改成 48 道肋纹，保持外径 228 mm 和高度 160 mm。输出网格和源场景，检查封闭性，保留旧版。」复制 cases/lantern.json 到 cases/lantern48.json，改 ribs 和 brief 后运行 `python3 -B -m c2a build lantern48 --out work/variant`。输出归入 work/variant/lantern48/。改几何要重建，手工调整请另存，直接修改已验收文件会触发哈希校验。
+## 四、Blender 程序化动画工作台（`pipeline/` + `outputs/`）
 
-要加新品类，在 [RUNTIMES](c2a/__main__.py) 注册 adapter，增加 c2a/ADAPTER.py 的 build(job, path) 和 verify(job, path)，后者返回可序列化指标或抛出异常。在 cases/ 下新增描述，按需声明 depends。当前案例各自使用一层文件目录，PPT 是暮潮专用版式。参见 [CAD 实现](c2a/cad.py) 和 [失败对照](tests/test_framework.py)。
+从根目录执行 `work/env/bin/python -B pipeline/check_projects.py` 可对全部四部动画分别重建测试帧、重开 `.blend` 并校验视频（写入 `work/smoke/`，不覆盖成品）。
 
-## 原有 Blender 动画工作台
+| 动画项目 | 成片 | 独立项目目录 | 说明 |
+|---|---|---|---|
+| 暮潮 II | [tidal.mp4](outputs/tidal/tidal.mp4) | [outputs/tidal/](outputs/tidal/) | 同镜头细化版，含 [复现卡](outputs/tidal/tidal_recipe.md) |
+| 暮潮 | [flight.mp4](outputs/flight/flight.mp4) | [outputs/flight/](outputs/flight/) | 6 秒海岸拱廊低成本运镜模板（与 `tidal` 共享 [coast.py](pipeline/coast.py)） |
+| 自注意力 | [attention.mp4](outputs/attention/attention.mp4) | [outputs/attention/](outputs/attention/) | 12 秒 16:9 中文科普动画（演示单头注意力查询与加权求和） |
+| 动态雕塑 | [kinetic.mp4](outputs/kinetic/kinetic.mp4) | [outputs/kinetic/](outputs/kinetic/) | 3 秒 9:16 竖屏 12 枚彩色圆环抽象雕塑 |
 
-从根目录运行 `work/env/bin/python -B pipeline/check_projects.py` 可对所有成片项目分别重建一个测试帧、重开 .blend、校验视频。测试帧写入 work/smoke/，不覆盖交付文件。
+### 运镜模板与 Agent Skill（`$blender-story`）
 
-[打开制作报告](docs/blender-pipeline.html) · [暮潮 II 复现卡](outputs/tidal/tidal_recipe.md) · [Coding2Anything 调研与 71 条文献索引](docs/coding2anything.html)
-
-| 项目 | 成片 | 源文件 |
-|---|---|---|
-| 暮潮 II | [MP4](outputs/tidal/tidal.mp4) | [独立目录](outputs/tidal/) |
-| 暮潮 | [MP4](outputs/flight/flight.mp4) | [独立目录](outputs/flight/) |
-| 自注意力 | [MP4](outputs/attention/attention.mp4) | [独立目录](outputs/attention/) |
-| 动态雕塑 | [MP4](outputs/kinetic/kinetic.mp4) | [独立目录](outputs/kinetic/) |
-
-每个新项目以唯一的短英文名建目录 outputs/NAME/，配置为 NAME.json，场景模块名由配置的 scene 指定。brief、配置、场景代码、预览、成片、.blend 和验收报告随片存放。共享组件在 pipeline/，工作帧在 work/NAME/，制作报告在 docs/。移动单个片子可以播放 MP4，复渲需要保留公共组件。旧版 flight 和新版 tidal 共享 pipeline/coast.py。
-
-## 低成本运镜模板
-
-在项目根目录让 Codex 使用 `$blender-story`。例如「6 秒横屏，从低机位穿过蓝铜色拱廊，掠过水面，减速抬头看到灯塔。先用六帧检查构图。预算限本机 720p。」配置见 [flight.json](outputs/flight/flight.json)，场景见 [flight.py](outputs/flight/flight.py)。透视路径沿 +Y 飞行，每行依次为时间比例、位置 XYZ、目标 XZ、滚转角度和焦距毫米，目标 Y 为当前位置向前 14 单位。其他方向要修改 [motion.py](pipeline/motion.py)。
-
-在项目根目录下执行以下命令。预览放在独立目录，正式渲染会覆盖同名工程与视频。制作新片时复制配置、改名并按题材更换场景代码。
+本地 Skill 位于 [.agents/skills/blender-story/SKILL.md](.agents/skills/blender-story/SKILL.md)。向 Codex 提供自然语言需求时（如写入 [outputs/attention/brief.txt](outputs/attention/brief.txt) 或直接对话），由 Agent 负责写入独立目录 `outputs/<NAME>/` 下的配置与场景脚本。
 
 ```bash
+# 可选：按关键词检索本地 Flowith 元数据（离线渲染不依赖此索引）
 work/env/bin/python pipeline/references.py 无人机穿越
+
+# 先出 40% 分辨率、1 采样构图预览（不覆盖 .blend）
 work/env/bin/python pipeline/film.py outputs/flight/flight.json --preview
+
+# 正式全量渲染 + 音频合成 + 编码验证 + 异常帧审计
 work/env/bin/python pipeline/film.py outputs/flight/flight.json
 work/env/bin/python pipeline/audit.py outputs/flight/flight.json
 ```
 
-首行是可选的本地检索，最多返回三项。索引位于 work/flowith/data/projects.json，默认不提交。若换机可从 [固定版本](https://github.com/flowith-ai/awesome-gpt-6.3-astra/blob/1dd424d66cb6e52defe51ad000e5717389ca0492/data/projects.json) 获取同名文件。离线渲染不需要此索引。
+> 示例提示词：
+> - 「请使用 `.agents/skills/blender-story/SKILL.md`，从 `outputs/attention/brief.txt` 创建新片，保留已有样片，先给我看四张关键帧。」
+> - 「用 `$blender-story` 做一段 8 秒 9:16 原创抽象动画：16 枚铜色和冰蓝色金属环展开成花再收拢，黑底缓慢运镜，无文字，配轻电子乐，保存为 `bloom`。」
 
-验收记录中的 travel 使用 Blender 场景单位。audit.py 按解码顺序产生从 0 开始的帧号，检查缩小到 160×90 的灰度帧。黑帧指最大灰度低于 6，重复指与前一帧完全一致，突变指平均绝对差超过 12 与中位数四倍中的较大值。静止和剪辑也可能触发提示，需回看确认。影像检测无法证明运动平滑、三维无穿模或美术达标。
+### 动画接口与验收说明
 
-在 Codex 中打开项目根目录。本地 Skill 位于 [.agents/skills/blender-story/SKILL.md](.agents/skills/blender-story/SKILL.md)，项目发现入口为 .agents/skills/blender-story。若会话尚未加载 Skill，直接引用文件即可。
+- **[pipeline/film.py](pipeline/film.py)**：管理 Cycles 渲染、逐帧后期、配乐封装与验收。配置名决定输出前缀，`scene` 指向同目录 Python 模块；`width`/`height` 为正偶数、`fps` 为正整数、`seconds × fps` 为整数。
+- **场景契约**：`build(c)` 构建摄影机、几何与关键帧；可选 `overlay(im, c, t)` 叠加中文字幕、光晕或进度条（导出的 `.blend` 仅含三维内容；中文字体默认使用本机 `/Library/Fonts` 下的 `Alibaba-PuHuiTi`）。
+- **[pipeline/motion.py](pipeline/motion.py)**：透视相机默认沿 `+Y` 飞行，每行关键帧为 `[fraction, x, y, z, targetX, targetZ, rollDeg, lensMM]`（目标 Y 为当前位置向前 14 单位）。
+- **[pipeline/score.py](pipeline/score.py)**：按时长合成原创立体声 WAV；若配置指定 `audio` 路径则使用本地音轨（超长截断、不足补静音）。
+- **[pipeline/verify.py](pipeline/verify.py) & [pipeline/audit.py](pipeline/audit.py)**：`verify.py` 校验双流编码、帧数、分辨率与全量解码；`audit.py` 在 160×90 灰度帧上筛查黑帧（最大灰度 < 6）、重复帧与亮度突变（平均绝对差超过 `max(12, 4 × 中位数)`）。
 
-## 从提示词开始
-
-将以下文字发给 Codex，或把创作要求写入 [outputs/attention/brief.txt](outputs/attention/brief.txt) 后请 Codex 读取。
-
-> 请使用本项目的 .agents/skills/blender-story/SKILL.md，从 outputs/attention/brief.txt 创建新片，保留已有样片。先给我看四张关键帧。
-
-> 用 $blender-story 做一段 8 秒 9:16 原创抽象动画。由 16 枚铜色和冰蓝色金属环展开成一朵花，再收拢。黑色背景，缓慢运镜，无文字，配轻电子乐。保存为 bloom。
-
-自然语言由 Codex 理解并写入新配置和场景代码。单独修改 outputs/attention/brief.txt 后直接运行旧配置会重放旧片。渲染器本身不调用在线模型。新主题可由 Codex 编写新模块，复杂角色、配音或外部资产需另行制作或提供。
-
-## 复现
-
-在本目录运行，已有 work/env 时跳过前两行。依赖 uv、ffmpeg、ffprobe 和 Python 3.13。当前测试平台为 Apple Silicon，中文样片使用本机 /Library/Fonts 下的 Alibaba-PuHuiTi-Medium.otf 和 Bold 字重。字体未打包，换机时可修改 outputs/attention/attention.py 的 font 函数。
-
-```bash
-uv venv --python 3.13 work/env
-uv pip install --python work/env/bin/python -r pipeline/requirements.txt
-work/env/bin/python pipeline/film.py outputs/attention/attention.json --preview
-work/env/bin/python pipeline/film.py outputs/attention/attention.json
-work/env/bin/python pipeline/verify.py outputs/attention/attention.json outputs/attention/attention.mp4
-work/env/bin/python pipeline/film.py outputs/kinetic/kinetic.json
-```
-
-中间帧与合成音乐位于 work/配置名/。预览以 40% 线性分辨率、单次采样生成 .preview.jpg，不覆盖 .blend。完整运行输出 .blend、MP4、12 帧抽样图和 .check.json。只运行自己信任的场景模块。
-
-## 自定义接口
-
-- film.py 管理 Blender Cycles、帧序列、音频合成和验收。配置名是输出文件名，scene 指向同目录的 Python 模块。width、height 用正偶数，fps 用正整数，seconds × fps 需为整数。samples 控制采样数，默认 2，适合示例的自发光材质。
-- build(c) 创建摄影机、几何体、材质和动画。可选 overlay(im,c,t) 接收 RGBA 图片与归一化时间，返回最终帧。导出的 .blend 只含三维内容。中文字幕、背景光晕和声音在后期合成。
-- [attention.json](outputs/attention/attention.json) 使用三个词、从零开始的查询下标、三个预设缩放分数、三个二维 V 和四个阶段。改词或查询时同步修改 chapters 的字幕。此布局为 16:9 设计。分数经 softmax 后计算加权和，未展示多头拼接或输出投影。
-- [kinetic.json](outputs/kinetic/kinetic.json) 是独立的竖屏场景，rings 控制环数。示例提示为“3 秒竖屏，十二枚彩色圆环在暗背景中旋转成动态雕塑”。
-- score.py 按时长合成原创立体声。配置增加 audio 字段可使用本地音轨路径（相对运行目录），超长截断，过短补静音。
-- verify.py 检查双流编码、帧数、帧率、分辨率、时长并完整解码。成片仍需看抽样图确认构图和内容。
-
-参考与限制见 [sources.md](pipeline/sources.md)。
+更多制作参考与许可说明见 [pipeline/sources.md](pipeline/sources.md)。
