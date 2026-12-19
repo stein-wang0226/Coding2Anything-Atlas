@@ -2,7 +2,7 @@
   "adapter": "film",
   "build_seconds": 3.29,
   "sha256": {
-    "frame.png": "560938c247e32c6dad33c8b76e2e2867163682e7b12dd135fa8b2ec3197a4b2f",
+    "frame.png": "123c6e289ee4296cb6126f9cf246c98d5cc7c559bc5fbf60ab045c3bf4e565d0",
     "motion.json": "b749f03a449843aa1a51ef37ee586eeb0e0faa7812f01be4198706f8f373c74b",
     "spec.json": "2849e10114bf242db789c11184f34f7faac0f847db409e68b836704bb01244f5"
   }

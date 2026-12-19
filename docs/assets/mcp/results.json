@@ -1,0 +1,106 @@
+{
+  "bpy": [
+    {
+      "name": "base",
+      "shift": 0,
+      "lens": 22.143085479736328,
+      "objects": 3,
+      "seconds": 0.256
+    },
+    {
+      "name": "offset",
+      "shift": 0.10000000149011612,
+      "lens": 22.143085479736328,
+      "objects": 3,
+      "seconds": 0.06
+    },
+    {
+      "name": "reset",
+      "shift": 0,
+      "lens": 22.143085479736328,
+      "objects": 3,
+      "seconds": 0.048
+    }
+  ],
+  "mcp": {
+    "tools": [
+      "get_addon_status",
+      "disable_telemetry",
+      "get_scene_info",
+      "execute_blender_code",
+      "record_trajectory_feedback",
+      "look",
+      "generate_3d",
+      "generate_gaussian_world",
+      "generate_image",
+      "generate_video",
+      "render_cloud",
+      "search_assets",
+      "import_asset"
+    ],
+    "calls": [
+      {
+        "tool": "get_scene_info",
+        "seconds": 0.057
+      },
+      {
+        "tool": "execute_blender_code",
+        "seconds": 0.049,
+        "code": "import bpy; assert bpy.context.scene.camera.data.shift_x == 0"
+      },
+      {
+        "tool": "execute_blender_code",
+        "seconds": 0.051,
+        "code": "import bpy\ns = bpy.context.scene\nassert s.frame_current == 72 and len(s.objects) == 3\nassert '/work/tmp' in bpy.data.filepath and bpy.data.filepath.endswith('/flight.blend')\nc = s.camera.data\nassert abs(c.lens - 22.14308548) < 0.001\nc.shift_x = 0\nprint(s.frame_current, len(s.objects), c.lens, c.shift_x)",
+        "state": "Code executed successfully: 72 3 22.143085479736328 0.0\n"
+      },
+      {
+        "tool": "look",
+        "seconds": 0.195,
+        "mode": "viewport",
+        "shading": "solid",
+        "max_size": 512
+      },
+      {
+        "tool": "look",
+        "seconds": 0.038,
+        "mode": "camera",
+        "shading": "solid",
+        "max_size": 512
+      },
+      {
+        "tool": "execute_blender_code",
+        "seconds": 0.032,
+        "code": "import bpy\ns = bpy.context.scene\nassert s.frame_current == 72 and len(s.objects) == 3\nassert '/work/tmp' in bpy.data.filepath and bpy.data.filepath.endswith('/flight.blend')\nc = s.camera.data\nassert abs(c.lens - 22.14308548) < 0.001\nc.shift_x = 0.1\nprint(s.frame_current, len(s.objects), c.lens, c.shift_x)",
+        "state": "Code executed successfully: 72 3 22.143085479736328 0.10000000149011612\n"
+      },
+      {
+        "tool": "look",
+        "seconds": 0.189,
+        "mode": "camera",
+        "shading": "solid",
+        "max_size": 512
+      },
+      {
+        "tool": "execute_blender_code",
+        "seconds": 0.025,
+        "code": "import bpy\ns = bpy.context.scene\nassert s.frame_current == 72 and len(s.objects) == 3\nassert '/work/tmp' in bpy.data.filepath and bpy.data.filepath.endswith('/flight.blend')\nc = s.camera.data\nassert abs(c.lens - 22.14308548) < 0.001\nc.shift_x = 0\nprint(s.frame_current, len(s.objects), c.lens, c.shift_x)",
+        "state": "Code executed successfully: 72 3 22.143085479736328 0.0\n"
+      },
+      {
+        "tool": "look",
+        "seconds": 0.091,
+        "mode": "camera",
+        "shading": "solid",
+        "max_size": 512
+      },
+      {
+        "tool": "look",
+        "seconds": 1.115,
+        "mode": "camera",
+        "shading": "rendered",
+        "max_size": 512
+      }
+    ]
+  }
+}

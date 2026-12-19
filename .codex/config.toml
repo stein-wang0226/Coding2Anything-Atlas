@@ -1,0 +1,4 @@
+[mcp_servers.astra_blender]
+command = "sh"
+args = ["-c", 'exec "$(git rev-parse --show-toplevel)/work/blender-mcp/.venv/bin/mcp-for-blender"']
+env = { DISABLE_TELEMETRY = "true", BLENDER_MCP_SAFE_MODE = "1", BLENDER_HOST = "127.0.0.1", BLENDER_PORT = "9876" }

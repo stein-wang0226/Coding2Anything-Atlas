@@ -107,6 +107,7 @@ svg { width: 100%; display: block; }
 <a href="#encode"><b>04 · FFmpeg</b>编码 · 解码验收<br>MP4 + JSON</a>
 </div>
 <p style="font-size:15px"><strong>执行入口为项目 Python：</strong>在同一进程内 <code>import bpy</code> 调用 Blender 5.3.1，FFmpeg 与 ffprobe 作为外部命令运行。全流程不依赖 Blender 桌面窗口、<code>blender -b</code>、MCP，也未逐帧调用大模型。</p>
+<p><a href="#mcp">新增实验 · 在 Blender 桌面副本中用 MCP 检查构图，查看与 bpy 的功能覆盖对比 ↓</a></p>
 <div class="hero-actions"><a class="primary" href="#geometry">看 3D 到位图过程 ↓</a><a href="#model">交互式拱门建模 ↓</a><a href="#trace">144 帧时间轴检查器 ↓</a><a href="../outputs/flight/flight.mp4">播放成片 MP4</a></div></div></header>
 <nav class="toc" aria-label="本页目录"><div class="toc-inner"><span class="toc-label">目录</span><a href="#geometry">01 三维成像</a><a href="#map">02 目录边界</a><a href="#steps">03 建模与运镜</a><a href="#trace">04 逐帧与合成</a><a href="#run">05 安全复现</a><a href="#recipe">06 复现边界</a><a href="#other">07 跨软件迁移</a><a href="#new">08 新旧对照</a></div></nav>
 <main>
@@ -298,11 +299,26 @@ work/env/bin/python pipeline/film.py "$cfg" --preview</pre>
 <p>预览模式仅渲染 6 张 512 × 288 图像（1 次采样）。检查构图接触表无误后，在同一终端执行正式渲染与审计：</p>
 <pre>work/env/bin/python pipeline/film.py "$cfg"
 work/env/bin/python pipeline/audit.py "$cfg"</pre>
+<h3 id="mcp">同一帧调试 · 哪些操作需要桌面会话？</h3>
+<p>2026-12-17 · 《暮潮》flight.blend 第 72 帧 · 两端 Blender 5.3.1。先用 MCP 检查编辑器里尚未保存的构图，再将确认的参数写回制作代码。成片继续由原有 bpy 流水线生成。本次只在副本里临时改变相机，原片未重制。</p>
+<div class="scroll"><table><thead><tr><th>任务</th><th>项目 Python · bpy</th><th>桌面版 · MCP 2.6.7</th></tr></thead><tbody>
+<tr><td>读取场景</td><td>重开磁盘文件，3 个对象</td><td>get_scene_info 返回 1 台相机和 2 个网格，用时 57 ms</td></tr>
+<tr><td>检查当前视口</td><td>独立进程没有桌面视口</td><td><a href="assets/mcp/mcp-viewport.png">look · viewport</a> 按活动视图重绘灰模，195 ms，包含相机框外景物</td></tr>
+<tr><td>调整并恢复相机</td><td>直接设置 shift_x</td><td>execute_blender_code 调用 bpy，移轴 32 ms，恢复 25 ms。两端焦距均为 22.143 mm</td></tr>
+<tr><td>相机预览</td><td>Cycles 单采样，基准、移轴、复位分别为 256、60、48 ms</td><td>look · camera 灰模依次为 38、189、91 ms。另测彩色渲染 1.115 s</td></tr>
+<tr><td>144 帧、后期、音轨与验收</td><td>原有 film.py 与配套脚本，沿用历史产物</td><td>未测试整片生产。桌面改动不会自动写回源码</td></tr>
+</tbody></table></div>
+<p>下图从左至右为基准、水平移轴 +0.1、复位。注意右侧灯塔和拱门的相对位置保持不变，整体向左移动。点击查看原图。</p>
+<h4>MCP · 相机灰模</h4><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><a href="assets/mcp/mcp-base.png"><img style="width:100%" src="assets/mcp/mcp-base.png" alt="mcp 基准"></a><a href="assets/mcp/mcp-offset.png"><img style="width:100%" src="assets/mcp/mcp-offset.png" alt="mcp 移轴"></a><a href="assets/mcp/mcp-reset.png"><img style="width:100%" src="assets/mcp/mcp-reset.png" alt="mcp 恢复"></a></div>
+<h4>bpy · Cycles 单采样</h4><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><a href="assets/mcp/bpy-base.png"><img style="width:100%" src="assets/mcp/bpy-base.png" alt="bpy 基准"></a><a href="assets/mcp/bpy-offset.png"><img style="width:100%" src="assets/mcp/bpy-offset.png" alt="bpy 移轴"></a><a href="assets/mcp/bpy-reset.png"><img style="width:100%" src="assets/mcp/bpy-reset.png" alt="bpy 恢复"></a></div>
+<p>每张 512 × 288。以各自基准为参照，任一 RGB 通道变化即计入差异。移轴后 MCP 有 136,064 / 147,456 像素变化，bpy 有 130,291 / 147,456。复位后两组分别为 <b>0 / 147,456</b>。这只验证本帧构图恢复。</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><img style="width:100%" src="assets/mcp/mcp-viewport.png" alt="活动视口灰模">活动视口 · 检查框外几何</div><div><img style="width:100%" src="assets/mcp/mcp-render.png" alt="MCP 彩色渲染">相机彩色预览 · 检查夕阳与倒影</div></div>
+<p>耗时取一次记录，排除启动。bpy 包含设置与写盘，MCP 按单次客户端请求计时，预览与改参分开计。两端着色和采样不同，不能据此排列速度或画质。<a href="../README.md#blender-mcp">安装与复测</a> · <a href="assets/mcp/results.json">调用与参数记录</a></p>
 <details><summary>三种 Blender 自动化入口适用场景对比</summary>
 <div class="scroll"><table><thead><tr><th>技术路线</th><th>调用关系</th><th>适用任务</th></tr></thead><tbody>
 <tr><td>当前 Python API</td><td>终端 → 项目 Python → import bpy → Cycles</td><td>按代码构建、批量渲染、与 Pillow / NumPy 共用环境。</td></tr>
 <tr><td>Blender CLI</td><td><code>blender -b scene.blend -o //frames/ -a</code></td><td>机器已装桌面版时直接后台渲染现有工程，或用 <code>-P</code> 运行脚本（本机未实测）。</td></tr>
-<tr><td>MCP 或交互插件</td><td>Agent → 工具服务 → 正在运行的编辑器</td><td>查询实时场景、交互调节与视口预览（本例未启用）。</td></tr></tbody></table></div>
+<tr><td>MCP 或交互插件</td><td>Agent → 工具服务 → 正在运行的编辑器</td><td>查询实时场景、交互调节与视口预览（下方副本实测）。</td></tr></tbody></table></div>
 <p>仅渲染 <code>.blend</code> 不会自动执行 <code>overlay</code>、<code>score.py</code> 与 MP4 封装；手工编辑后的 <code>.blend</code> 请另存，重跑 <code>film.py</code> 会从源码覆盖重建。</p></details>
 <p class="sub">跨机迁移请保留 <a href="../pipeline/requirements.txt">requirements.txt</a> 并参考 <a href="../README.md">README 安装说明</a>。仅运行可信场景模块。</p></section>
 <section id="recipe"><div class="eyebrow">06 / REPRODUCIBILITY</div><h2>Recipe、Skill 与源码边界</h2>

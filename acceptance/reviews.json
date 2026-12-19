@@ -1,6 +1,7 @@
 {
   "flight": {
-    "fingerprint": "ac466efe87a8b6407623500d499468606b93903ec1a4b0400e7c3a19f93835b4",
+    "fingerprint": "5f94334516b5a2f234e80021e48038d681f13cead5bae449810b55c257e736ad",
+    "before_path_redaction": "ac466efe87a8b6407623500d499468606b93903ec1a4b0400e7c3a19f93835b4",
     "verdict": "accept",
     "reviewer": "Codex · 人工智能抽样目检",
     "date": "2026-12-16",
@@ -14,14 +15,16 @@
     "note": "打开修订后 SVG，立面和柱网分开，黄色标注分别为 7260 和 21000。缩略显示时细线和字偏小，建议放大核对。"
   },
   "lantern": {
-    "fingerprint": "e6fd3aa526cb865679b810c867ff261d77396dfdf213f052f5835d0773b6ed9a",
+    "fingerprint": "68f680c00c89db41e74d78a5c67a2cfac8fc1d81162305a695e0323aae26d280",
+    "before_path_redaction": "e6fd3aa526cb865679b810c867ff261d77396dfdf213f052f5835d0773b6ed9a",
     "verdict": "accept",
     "reviewer": "Codex · 人工智能抽样目检",
     "date": "2026-12-16",
     "note": "釉面肋纹从颈部连续延伸到底沿，顶部挂口和上下金色收边均清晰。只检查了一个视角。"
   },
   "pavilion": {
-    "fingerprint": "74f8a6e6ffb18dbda3569047a936d6a66488a22bf153e5cf88843607fb71ee86",
+    "fingerprint": "9011e849092ab82059dd534641b9646eaac7b315d2c752359509623fce0641bd",
+    "before_path_redaction": "74f8a6e6ffb18dbda3569047a936d6a66488a22bf153e5cf88843607fb71ee86",
     "verdict": "accept",
     "reviewer": "Codex · 人工智能抽样目检",
     "date": "2026-12-16",

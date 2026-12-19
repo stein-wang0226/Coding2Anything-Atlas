@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code2Video 领域深度调研报告：技术路线、量化效果与战略演进</title>
+<style>
+  :root {
+    --bg: #f8f9f8;
+    --surface: #ffffff;
+    --surface-subtle: #f2f5f4;
+    --ink: #182226;
+    --ink-secondary: #4a5a61;
+    --ink-muted: #6c7c82;
+    --primary: #145c53;
+    --primary-light: #e6f2ef;
+    --primary-border: #b8dbd4;
+    --accent: #b45309;
+    --accent-light: #fef3e7;
+    --danger: #a62b2b;
+    --danger-light: #fdf0f0;
+    --border: #dfe5e3;
+    --border-strong: #c8d2cf;
+    --shadow-sm: 0 1px 3px rgba(20, 35, 32, 0.05);
+    --shadow-md: 0 6px 20px rgba(20, 35, 32, 0.06);
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    --serif: Georgia, "Noto Serif SC", "Songti SC", "STSong", serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.75;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Top Sticky Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: 0.06em;
+    color: var(--primary);
+    text-transform: uppercase;
+  }
+  .nav-links {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .nav-links a {
+    color: var(--ink-secondary);
+    text-decoration: none;
+    padding: 3px 6px;
+    border-radius: 5px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover {
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 24px 80px;
+  }
+
+  /* Hero Header */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 36px 38px 32px;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 28px;
+  }
+  .kicker {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--primary);
+    background: var(--primary-light);
+    border: 1px solid var(--primary-border);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .hero h1 {
+    margin: 0 0 12px;
+    font-family: var(--serif);
+    font-size: 30px;
+    line-height: 1.3;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .hero-sub {
+    margin: 0 0 20px;
+    font-size: 16px;
+    color: var(--ink-secondary);
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    font-size: 13px;
+    color: var(--ink-muted);
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .meta-row span strong { color: var(--ink); font-weight: 600; }
+
+  /* TL;DR Card */
+  .tldr {
+    background: linear-gradient(135deg, #edf6f4 0%, #f7faf9 100%);
+    border: 1px solid var(--primary-border);
+    border-left: 4px solid var(--primary);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 28px;
+  }
+  .tldr-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--primary);
+    margin-bottom: 6px;
+  }
+  .tldr p { margin: 0; font-size: 15px; color: var(--ink); }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-val {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-val.warn { color: var(--accent); }
+  .kpi-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-top: 6px;
+  }
+  .kpi-note {
+    font-size: 12px;
+    color: var(--ink-muted);
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+
+  /* Section Styling */
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px 36px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.35;
+    color: var(--ink);
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--primary-light);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  h2 .sec-num {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+  h3 {
+    margin: 26px 0 10px;
+    font-size: 17px;
+    color: var(--ink);
+    font-weight: 700;
+  }
+  h4 {
+    margin: 18px 0 8px;
+    font-size: 15px;
+    color: var(--primary);
+    font-weight: 700;
+  }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 6px; }
+  .lead {
+    font-size: 15.5px;
+    color: var(--ink-secondary);
+    margin-bottom: 18px;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #164842;
+  }
+
+  /* Figures & Diagrams */
+  figure {
+    margin: 22px 0;
+    background: #fcfdfd;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px 16px;
+  }
+  figure svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  figcaption {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+    line-height: 1.65;
+  }
+  figcaption strong { color: var(--ink); }
+
+  /* Route Cards */
+  .route-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 18px 0;
+  }
+  .route-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    background: #fcfdfd;
+    display: flex;
+    flex-direction: column;
+  }
+  .route-card.highlight {
+    border-color: var(--primary-border);
+    background: linear-gradient(180deg, #f3faf8 0%, #ffffff 100%);
+  }
+  .route-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .route-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-green { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary-border); }
+  .badge-amber { background: var(--accent-light); color: var(--accent); border: 1px solid #f4d3ad; }
+  .badge-slate { background: #edf1f2; color: #3d4d54; border: 1px solid #d4dde0; }
+  .badge-red { background: var(--danger-light); color: var(--danger); border: 1px solid #f2c6c6; }
+  .route-one {
+    font-size: 13.5px;
+    color: var(--ink-secondary);
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .route-card ul { font-size: 14px; margin-bottom: 0; }
+
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 18px 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.8px;
+    background: var(--surface);
+  }
+  th, td {
+    padding: 11px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th {
+    background: var(--surface-subtle);
+    font-weight: 700;
+    color: var(--ink);
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    border-bottom: 1.5px solid var(--border-strong);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #fafcfc; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .good { color: var(--primary); font-weight: 700; }
+  .warn-text { color: var(--accent); font-weight: 700; }
+  .bad-text { color: var(--danger); font-weight: 700; }
+
+  /* Artifact & Case Study Blocks */
+  .artifact-box {
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: #fcfdfd;
+    margin: 20px 0;
+    overflow: hidden;
+  }
+  .artifact-header {
+    background: var(--surface-subtle);
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .artifact-header .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--primary);
+    background: var(--primary-light);
+    padding: 2px 7px;
+    border-radius: 4px;
+  }
+  .artifact-body { padding: 16px 18px; }
+  .artifact-interp {
+    padding: 12px 18px;
+    background: #f6f9f8;
+    border-top: 1px dashed var(--border);
+    font-size: 13.8px;
+    color: var(--ink-secondary);
+  }
+  .artifact-interp strong { color: var(--ink); }
+
+  /* Callout / Case Study */
+  .callout {
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin: 20px 0;
+    border: 1px solid var(--border);
+  }
+  .callout-amber {
+    background: #fffaf3;
+    border-color: #f1d4b0;
+    border-left: 4px solid var(--accent);
+  }
+  .callout-teal {
+    background: #f3faf8;
+    border-color: var(--primary-border);
+    border-left: 4px solid var(--primary);
+  }
+  .callout-title {
+    font-weight: 700;
+    font-size: 14.5px;
+    margin-bottom: 8px;
+    color: var(--ink);
+  }
+
+  /* Two-Column Strategy Cards */
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin: 18px 0;
+  }
+  .strategy-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    background: var(--surface);
+  }
+  .strategy-box.dir-a { border-top: 4px solid var(--primary); }
+  .strategy-box.dir-b { border-top: 4px solid var(--accent); }
+  .strategy-box h3 { margin-top: 0; font-size: 16.5px; }
+
+  /* Decision Checklist */
+  .decision-list {
+    display: grid;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .decision-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 18px;
+    background: #fcfdfd;
+  }
+  .decision-q {
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 6px;
+    font-size: 14.8px;
+  }
+
+  /* References */
+  .ref-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 18px;
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  .ref-item {
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: #fcfdfd;
+  }
+  .ref-item a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  .ref-item a:hover { text-decoration: underline; }
+  .ref-meta { color: var(--ink-muted); font-size: 12px; margin-top: 2px; }
+
+  footer {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    margin-top: 28px;
+  }
+
+  /* Responsive */
+  @media (max-width: 820px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .route-grid, .strategy-grid, .ref-list { grid-template-columns: 1fr; }
+    .hero, section { padding: 22px 20px; }
+    .hero h1 { font-size: 24px; }
+  }
+
+  /* Print Styles */
+  @media print {
+    .topbar { display: none; }
+    body { background: #fff; font-size: 12.5px; }
+    .container { max-width: 100%; padding: 0; }
+    .hero, section { box-shadow: none; break-inside: avoid; margin-bottom: 16px; padding: 18px 20px; }
+    figure, .artifact-box, .callout { break-inside: avoid; }
+    a { color: #111; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">Code2Video Research Report</div>
+    <nav class="nav-links" aria-label="报告目录">
+      <a href="#paradigm">1. 范式与架构</a>
+      <a href="#routes">2. 四条技术路线</a>
+      <a href="#evidence">3. 量化实测</a>
+      <a href="#matrix">4. 综合对比</a>
+      <a href="#strategy">5. 工程 vs 前沿抉择</a>
+      <a href="#decisions">6. 选型与文献</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="kicker">深度调研报告 · 2026 年 12 月最新进展</div>
+    <h1>Code2Video 领域技术路线、量化效果与战略演进</h1>
+    <p class="hero-sub">从 Web 商业动效量产、Manim 科普闭环，到 Blender 4D 状态回读验收、RLVR 自进化与代码代理扩散渲染</p>
+    <div class="meta-row">
+      <span><strong>资料截止：</strong>2026-12-17</span>
+      <span><strong>覆盖路线：</strong>4 条主流架构</span>
+      <span><strong>基准证据：</strong>7 项权威评测集</span>
+      <span><strong>核心议题：</strong>工程交付底座 vs. 2027 学术前沿切入</span>
+    </div>
+  </div>
+
+  <!-- TL;DR -->
+  <div class="tldr">
+    <div class="tldr-label">TL;DR · 核心结论（Bottom Line Up Front）</div>
+    <p>
+      截至 2026 年 12 月，<strong>Code2Video（代码驱动视频生成）</strong>已分化为四条格局清晰的路线：<strong>Web 动效栈（Remotion / HyperFrames）</strong>已实现商业量产；<strong>Manim</strong>在 STEM 科普领域建立高壁垒；<strong>纯 Blender 3D/4D 管线</strong>拥有最高资产复用价值但卡在 4D 状态精确率；而<strong>「Blender 4D 代码代理 + 视频扩散渲染」（VideoCoCo / CodeV）</strong>正成为打通「精确控制 + 影视写实」的最前沿突破口。
+      全行业的核心瓶颈已从「能否写出可运行代码」全面转移至<strong>复杂状态下的执行可靠性（Execution Gap）</strong>与<strong>程序化状态验收闭环（Verification Gap）</strong>——因此，<strong>可控 3D/4D 回读验收体系</strong>既是工程落地的护城河，也是向上冲击 4D RLVR 与可控扩散科研前沿的共同底座。
+    </p>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-val">285 篇 / 26 基准</div>
+      <div class="kpi-title">领域综述定型</div>
+      <div class="kpi-note">Awesome-Code2Video (2026.12) 提出 L0–L5 统一控制谱系与 9 类执行载体</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">+40%</div>
+      <div class="kpi-title">多智能体闭环增益</div>
+      <div class="kpi-note">Code2Video (ICML 2026) 相对直接代码生成提升；TeachQuiz 相关性 r = 0.69</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val warn">88.6 vs 53.7%</div>
+      <div class="kpi-title">3D 语义保留断层</div>
+      <div class="kpi-note">BVB 基准：最佳模型感知相似性高，但时空事实保留率仅刚过半</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val">+25.7 pts</div>
+      <div class="kpi-title">代码代理 + 扩散跃升</div>
+      <div class="kpi-note">VideoCoCo 将 VBench-2.0 从 52.18 拉升至 77.88；CodeV 在 CodeVid-Bench 领先 Seedance 2.5</div>
+    </div>
+  </div>
+
+  <!-- Section 1 -->
+  <section id="paradigm">
+    <h2><span class="sec-num">01</span>问题起源与统一架构：为什么是 Code2Video？</h2>
+    <p class="lead">本节阐明像素扩散模型的结构性缺陷、代码驱动视频的本质洞察，以及 2026 年底收敛的统一系统范式。</p>
+
+    <p>
+      端到端文生视频扩散模型（Pixel-space Diffusion）直接在高维像素空间联合预测几何、物理、文字与光影，天然受限于三类难以根治的结构性短板：<strong>① 精确文字与排版幻觉</strong>（公式、UI 与图表高频错字）；<strong>② 长程时空与物理因果漂移</strong>（物体凭空穿模、相机视角断裂）；<strong>③ 黑盒不可局部编辑</strong>（修改一个字或调整一段运镜往往需整片重抽）。
+    </p>
+    <p>
+      <strong>核心洞察（Core Insight）</strong>：视频生成的本质是<strong>「随时间演化的确定性状态」</strong>与<strong>「像素级外观渲染」</strong>的叠加。如果用日常类比理解，像素扩散模型是在「盲画每一帧连环画」，而 Code2Video 则是让 Agent 先写出一份精确的<strong>「舞台调度程序与物理剧本」（Executable Code）</strong>，再交由确定性渲染引擎或条件扩散模型执行。2026 年 12 月综述 <em>Code-to-Video Generation: Paradigms, Agents, Systems, and Evaluation</em> 将这一谱系形式化为 <strong>L0–L5 统一控制谱系</strong>——横轴是<strong>状态归属（神经权重 → 符号代码）</strong>，纵轴是<strong>外观渲染（端到端扩散 → 确定性图形引擎）</strong>。
+    </p>
+
+    <p>如图 1 所示，无论下游选择哪一种渲染载体，2026 年验证有效的 Code2Video 系统都已收敛到同一套<strong>「规划–编码–可验证闭环」</strong>架构，关键差异在于 Verifier 是否具备程序化状态回读能力，以及下游渲染是否引入扩散重绘。</p>
+
+    <figure>
+      <svg viewBox="0 0 920 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Code2Video 统一系统架构与四条执行路线总览">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#145c53"/>
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+          </marker>
+        </defs>
+
+        <!-- Background Groups -->
+        <rect x="10" y="14" width="155" height="320" rx="10" fill="#f5f8f7" stroke="#cfe0dc" stroke-width="1.2"/>
+        <text x="87" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#145c53">输入层 · BRIEF</text>
+
+        <rect x="188" y="14" width="340" height="320" rx="10" fill="#f3faf8" stroke="#9ec9c0" stroke-width="1.4"/>
+        <text x="358" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#145c53">AGENTIC CODING 闭环编排层</text>
+
+        <rect x="552" y="14" width="358" height="320" rx="10" fill="#fbfbfa" stroke="#d8dfdd" stroke-width="1.2"/>
+        <text x="731" y="38" text-anchor="middle" font-size="12" font-weight="700" fill="#3a4b52">四条执行载体与渲染路线（SUBSTRATES）</text>
+
+        <!-- Input Box -->
+        <rect x="26" y="110" width="123" height="118" rx="8" fill="#ffffff" stroke="#145c53" stroke-width="1.3"/>
+        <text x="87" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#182226">多模态需求</text>
+        <text x="87" y="162" text-anchor="middle" font-size="11.5" fill="#4a5a61">分镜脚本 / 约束</text>
+        <text x="87" y="180" text-anchor="middle" font-size="11.5" fill="#4a5a61">参考图 / 参考视频</text>
+        <text x="87" y="198" text-anchor="middle" font-size="11.5" fill="#4a5a61">结构化数据 / 资产</text>
+
+        <!-- Planner -->
+        <rect x="210" y="64" width="296" height="58" rx="8" fill="#ffffff" stroke="#145c53" stroke-width="1.3"/>
+        <text x="358" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="#182226">1. Planner · 分镜与约束拆解</text>
+        <text x="358" y="108" text-anchor="middle" font-size="11.5" fill="#4a5a61">时序剧本、镜头语言、状态转移规格、素材检索</text>
+
+        <!-- Coder -->
+        <rect x="210" y="146" width="296" height="62" rx="8" fill="#ffffff" stroke="#145c53" stroke-width="1.3"/>
+        <text x="358" y="170" text-anchor="middle" font-size="13" font-weight="700" fill="#182226">2. Coder · 可执行程序合成</text>
+        <text x="358" y="190" text-anchor="middle" font-size="11.5" fill="#4a5a61">先读状态再改代码 · 作用域引导自动修复（Auto-fix）</text>
+
+        <!-- Verifier -->
+        <rect x="210" y="232" width="296" height="72" rx="8" fill="#fffaf2" stroke="#b45309" stroke-width="1.5"/>
+        <text x="358" y="255" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">3. Verifier / Critic · 核心分水岭</text>
+        <text x="358" y="274" text-anchor="middle" font-size="11.2" fill="#5c4632">运行时编译检查 + Contact Sheet 视觉审阅</text>
+        <text x="358" y="292" text-anchor="middle" font-size="11.2" font-weight="600" fill="#92400e">+ 工程回读 4D 状态断言（包围盒 / 穿模 / 视锥）</text>
+
+        <!-- Feedback Loop Callout -->
+        <path d="M 210 268 L 196 268 L 196 177 L 208 177" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-amber)"/>
+        <rect x="190" y="309" width="160" height="19" rx="4" fill="#fef3e7" stroke="#f1d4b0"/>
+        <text x="270" y="322" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">关键设计：误差结构化回写修复</text>
+
+        <!-- Internal Arrows -->
+        <line x1="149" y1="169" x2="184" y2="169" stroke="#145c53" stroke-width="1.6"/>
+        <path d="M 184 169 L 184 93 L 208 93" fill="none" stroke="#145c53" stroke-width="1.6" marker-end="url(#arrow)"/>
+        <line x1="358" y1="122" x2="358" y2="144" stroke="#145c53" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="358" y1="208" x2="358" y2="230" stroke="#145c53" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+        <!-- 4 Routes -->
+        <rect x="572" y="56" width="320" height="58" rx="8" fill="#ffffff" stroke="#145c53" stroke-width="1.3"/>
+        <text x="586" y="79" font-size="12.5" font-weight="700" fill="#145c53">路线 1 · Web 动效栈（商业成熟）</text>
+        <text x="586" y="99" font-size="11.2" fill="#4a5a61">Remotion / HyperFrames (HTML+CSS+GSAP) · 秒级渲染</text>
+
+        <rect x="572" y="124" width="320" height="58" rx="8" fill="#ffffff" stroke="#145c53" stroke-width="1.3"/>
+        <text x="586" y="147" font-size="12.5" font-weight="700" fill="#145c53">路线 2 · Manim Python（科普标杆）</text>
+        <text x="586" y="167" font-size="11.2" fill="#4a5a61">Code2Video / ManimAgent · 公式与几何绝对精确</text>
+
+        <rect x="572" y="192" width="320" height="58" rx="8" fill="#ffffff" stroke="#145c53" stroke-width="1.3"/>
+        <text x="586" y="215" font-size="12.5" font-weight="700" fill="#145c53">路线 3 · 纯 Blender 管线（资产级）</text>
+        <text x="586" y="235" font-size="11.2" fill="#4a5a61">bpy + MCP + 4D 回读验收 · 可编辑 .blend / USD 工程</text>
+
+        <rect x="572" y="260" width="320" height="60" rx="8" fill="#fffaf2" stroke="#b45309" stroke-width="1.5"/>
+        <text x="586" y="283" font-size="12.5" font-weight="700" fill="#92400e">路线 4 · Code-Proxy + Diffusion（前沿融合）</text>
+        <text x="586" y="303" font-size="11.2" fill="#5c4632">Blender 物理灰模锁定 4D 骨架 → 视频扩散转写实</text>
+
+        <!-- Fan-out Arrows -->
+        <line x1="506" y1="177" x2="540" y2="177" stroke="#145c53" stroke-width="1.6"/>
+        <line x1="540" y1="85" x2="540" y2="290" stroke="#145c53" stroke-width="1.5"/>
+        <line x1="540" y1="85" x2="570" y2="85" stroke="#145c53" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="540" y1="153" x2="570" y2="153" stroke="#145c53" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="540" y1="221" x2="570" y2="221" stroke="#145c53" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="540" y1="290" x2="570" y2="290" stroke="#b45309" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+      </svg>
+      <figcaption>
+        <strong>图 1：Code2Video 统一系统架构与四条执行路线总览。</strong>
+        系统将「时空与逻辑控制」前置至 Agentic Coding 闭环层，由 Verifier 承担运行报错、视觉重叠和 4D 空间断言的联合拦截，再将结构化误差回写给 Coder 迭代修复。下游执行层则根据画风写实度与资产复用需求，分流至三类确定性渲染引擎或第四类「代码代理 + 扩散」混合渲染管线。
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 2 -->
+  <section id="routes">
+    <h2><span class="sec-num">02</span>四条主流技术路线深度拆解</h2>
+    <p class="lead">本节按成熟度与技术特征逐一解析四条路线的代表方案、2026 年底新变量与核心能力边界。</p>
+
+    <div class="route-grid">
+      <!-- Route 1 -->
+      <div class="route-card">
+        <div class="route-head">
+          <div class="route-title">路线 1 · Web 动效栈（Remotion / HyperFrames）</div>
+          <span class="badge badge-green">最高 · 商业量产</span>
+        </div>
+        <div class="route-one">将视频建模为「随帧号演化的网页」，借力海量前端训练语料与 Headless Chrome 秒级出片。</div>
+        <ul>
+          <li><strong>双框架竞争格局：</strong>Remotion（React/TS，提供官方 Agent Skills 与 Streamable HTTP MCP）数据驱动与生态最全，但大型团队有商用许可门槛；2026 年 9 月 HeyGen 推出的 <strong>HyperFrames（Apache 2.0）</strong>改用原生 <strong>HTML/CSS/JS + GSAP</strong>，零商业授权限制且更贴合 LLM 原生布局先验。</li>
+          <li><strong>专用开源模型落地：</strong><strong>SenseNova-6.8-Code2Video</strong>（2026.10，27B / Qwen3.8-27B 微调，512K 上下文，Apache 2.0）确立了「写规格 → 编码 → 渲染 <strong>Contact Sheet 网格拼图</strong>自检 → 自然语言局部改片」的开源工业闭环。</li>
+          <li><strong>边界：</strong>零文字幻觉、排版锐利、适合产品片/UI 演示/数据新闻；但写实 3D 光影与物理仿真能力弱。</li>
+        </ul>
+      </div>
+
+      <!-- Route 2 -->
+      <div class="route-card">
+        <div class="route-head">
+          <div class="route-title">路线 2 · Manim 符号动画（Python）</div>
+          <span class="badge badge-green">高 · 垂直成熟</span>
+        </div>
+        <div class="route-one">以数学级坐标与矢量符号引擎为核心，专攻 STEM 科普、公式推导与论文算法讲解。</div>
+        <ul>
+          <li><strong>代表框架：</strong><strong>Code2Video</strong>（Show Lab / NUS，ICML 2026，2,500+ stars）奠定 Planner–Coder–Critic 三智能体闭环，通过<strong>作用域引导自动修复（Scope-guided Auto-fix）</strong>与<strong>视觉锚点提示（Visual Anchor Prompts）</strong>显著压低语法与布局重叠错误。</li>
+          <li><strong>演进方向：</strong><strong>ManimAgent</strong>（<code>arXiv:2606.30296</code>）进一步面向论文自动讲解（Paper2Manim）引入多模态自进化原语沉淀。</li>
+          <li><strong>边界：</strong>公式（LaTeX）与几何变换绝对精确，无 3D 穿模负担；但视觉高度同质化（3B1B 黑底矢量风），偏 2D / 轻 3D。</li>
+        </ul>
+      </div>
+
+      <!-- Route 3 -->
+      <div class="route-card">
+        <div class="route-head">
+          <div class="route-title">路线 3 · 纯 Blender 工程管线（bpy + MCP）</div>
+          <span class="badge badge-slate">中 · 工程攻坚</span>
+        </div>
+        <div class="route-one">直接操控专业 3D 软件，交付包含完整层级、相机轨迹与材质节点的可编辑原生资产。</div>
+        <ul>
+          <li><strong>接口范式升级：</strong>从「盲写 <code>bpy</code> 脚本」转向<strong>先读后写（State-first）</strong>——如 <strong>CLI-Anything</strong>（<code>arXiv:2606.03854</code>）与 Blender MCP，让 Agent 先查询对象包围盒、场景树和相机世界矩阵，再增量修改。</li>
+          <li><strong>验收范式革命：</strong><strong>VideoRSI</strong>（<code>arXiv:2611.38151</code>）与 <strong>VibePrevisBench</strong> 证明仅靠 2D 关键帧 VLM-Judge 会漏检大量穿模和运镜错误，必须下沉至<strong>可执行 4D 状态层验证</strong>。</li>
+          <li><strong>边界：</strong>表现力与下游资产复用天花板最高（<code>.blend</code>/USD 无缝进专业管线）；但裸写建模难、Cycles 渲染慢、2D 视觉误差极难反推回 3D 坐标代码。</li>
+        </ul>
+      </div>
+
+      <!-- Route 4 -->
+      <div class="route-card highlight">
+        <div class="route-head">
+          <div class="route-title">路线 4 · Code-Proxy + Diffusion 双引擎</div>
+          <span class="badge badge-amber">2026 最前沿</span>
+        </div>
+        <div class="route-one">代码负责钉死 4D 物理、运镜与因果骨架，视频扩散模型负责赋予电影级写实表观。</div>
+        <ul>
+          <li><strong>Code-as-CoT（VideoCoCo，<code>arXiv:2607.27380</code>）：</strong>Agent 先写 Blender 脚本仿真生成物理确定性灰模，再通过草稿条件视频编辑器转为写实成片，规避扩散模型「瞎猜物理」。</li>
+          <li><strong>层次编排与约束修错（CodeV，<code>arXiv:2612.07890</code>）：</strong>2026 年 12 月最新工作，将可执行代码作为时空 Proxy 精确约束扩散视频生成，并在动作/运镜/状态耦合基准上超越直接调用顶级商业视频模型。</li>
+          <li><strong>边界：</strong>打破「可控性 vs. 写实感」不可能三角；但双阶段耗时与算力成本高，且跨镜长程状态一致性仍待突破。</li>
+        </ul>
+      </div>
+    </div>
+
+    <p>路线 4 代表了 2026 下半年最具颠覆性的架构转向。如图 2 所示，它不再强求代码去模拟毛发、水雾和次表面散射，而是将代码定位为<strong>低保真但物理/几何绝对确定的 4D 时空代理（Spatiotemporal Proxy）</strong>，由下游扩散模型完成表观重绘。</p>
+
+    <figure>
+      <svg viewBox="0 0 920 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Code-Proxy + Video Diffusion 双引擎流水线">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#145c53"/>
+          </marker>
+          <marker id="arr2-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+          </marker>
+        </defs>
+
+        <!-- Stage 1 -->
+        <rect x="14" y="42" width="150" height="84" rx="8" fill="#f5f8f7" stroke="#145c53" stroke-width="1.3"/>
+        <text x="89" y="70" text-anchor="middle" font-size="12.5" font-weight="700" fill="#182226">复杂导演指令</text>
+        <text x="89" y="90" text-anchor="middle" font-size="11" fill="#4a5a61">多主体动作 + 运镜</text>
+        <text x="89" y="107" text-anchor="middle" font-size="11" fill="#4a5a61">物理因果 + 状态约束</text>
+
+        <!-- Stage 2 -->
+        <rect x="196" y="42" width="175" height="84" rx="8" fill="#ffffff" stroke="#145c53" stroke-width="1.4"/>
+        <text x="283" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#145c53">引擎 1 · Coding Agent</text>
+        <text x="283" y="88" text-anchor="middle" font-size="11" fill="#4a5a61">生成 Blender / 物理脚本</text>
+        <text x="283" y="105" text-anchor="middle" font-size="11" fill="#4a5a61">约束感知修错与 4D 断言</text>
+
+        <!-- Stage 3 -->
+        <rect x="403" y="42" width="166" height="84" rx="8" fill="#e6f2ef" stroke="#145c53" stroke-width="1.5"/>
+        <text x="486" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#145c53">4D 确定性灰模 Proxy</text>
+        <text x="486" y="88" text-anchor="middle" font-size="11" fill="#2c4a46">锁死几何位置 / 碰撞</text>
+        <text x="486" y="105" text-anchor="middle" font-size="11" fill="#2c4a46">锁死相机轨迹 / 深度法线</text>
+
+        <!-- Stage 4 -->
+        <rect x="601" y="42" width="155" height="84" rx="8" fill="#fffaf2" stroke="#b45309" stroke-width="1.5"/>
+        <text x="678" y="68" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">引擎 2 · 视频扩散</text>
+        <text x="678" y="88" text-anchor="middle" font-size="11" fill="#5c4632">Draft-conditioned 重绘</text>
+        <text x="678" y="105" text-anchor="middle" font-size="11" fill="#5c4632">如 Seedance / VideoCoCo</text>
+
+        <!-- Stage 5 -->
+        <rect x="786" y="42" width="120" height="84" rx="8" fill="#145c53" stroke="#145c53"/>
+        <text x="846" y="72" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">写实可控成片</text>
+        <text x="846" y="92" text-anchor="middle" font-size="11" fill="#d9efea">物理一致 + 电影质感</text>
+        <text x="846" y="109" text-anchor="middle" font-size="11" fill="#d9efea">（灰模工程保留可改）</text>
+
+        <!-- Arrows -->
+        <line x1="164" y1="84" x2="194" y2="84" stroke="#145c53" stroke-width="1.6" marker-end="url(#arr2)"/>
+        <line x1="371" y1="84" x2="401" y2="84" stroke="#145c53" stroke-width="1.6" marker-end="url(#arr2)"/>
+        <line x1="569" y1="84" x2="599" y2="84" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr2-amber)"/>
+        <line x1="756" y1="84" x2="784" y2="84" stroke="#b45309" stroke-width="1.6" marker-end="url(#arr2-amber)"/>
+
+        <!-- Bottom Decoupling Callout -->
+        <rect x="196" y="144" width="373" height="28" rx="6" fill="#edf6f4" stroke="#b8dbd4"/>
+        <text x="382" y="162" text-anchor="middle" font-size="11.5" font-weight="600" fill="#145c53">职责 1（代码强项）：确定性骨架、碰撞物理、精确运镜</text>
+
+        <rect x="601" y="144" width="305" height="28" rx="6" fill="#fef3e7" stroke="#f1d4b0"/>
+        <text x="753" y="162" text-anchor="middle" font-size="11.5" font-weight="600" fill="#92400e">职责 2（扩散强项）：写实纹理、复杂光照、镜头质感</text>
+      </svg>
+      <figcaption>
+        <strong>图 2：Code-Proxy + Video Diffusion 双引擎解耦架构（VideoCoCo / CodeV 范式）。</strong>
+        核心设计思想是用可执行 3D 代码充当「过程级思维链（Code-as-CoT）」：先在确定性引擎内解决物理合理性与多约束编排，再将灰模代理视频送入条件视频扩散模型补全表观写实度，兼顾可控性与视觉上限。
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 3 -->
+  <section id="evidence">
+    <h2><span class="sec-num">03</span>量化实测效果与诊断证据</h2>
+    <p class="lead">本节汇总 2026 年下半年 7 项主流公开基准的实测数据，并通过一个典型失败案例揭示 3D/CAD 路线必须建立「工程回读验收」的根本原因。</p>
+
+    <!-- Artifact 1 -->
+    <div class="artifact-box">
+      <div class="artifact-header">
+        <span>证据 1 · Web 动效商业表现与通用执行可靠性（Code2Video-AA &amp; Code2Video-Compass v2）</span>
+        <span class="tag">ROUTE 1 · BENCHMARK</span>
+      </div>
+      <div class="artifact-body">
+        <svg viewBox="0 0 860 175" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Code2Video-AA Elo 排行榜对比图">
+          <text x="0" y="16" font-size="12" font-weight="700" fill="#182226">Code2Video-AA（Artificial Analysis / HeyGen 商业动效 Brief，盲测 Elo 评分）</text>
+
+          <!-- Bar 1 -->
+          <text x="0" y="45" font-size="12" font-weight="600" fill="#182226">Claude Opus 5.5</text>
+          <rect x="155" y="32" width="590" height="19" rx="4" fill="#145c53"/>
+          <text x="755" y="46" font-size="12" font-weight="700" fill="#145c53">1536 Elo（全维度第 1）</text>
+
+          <!-- Bar 2 -->
+          <text x="0" y="75" font-size="12" fill="#3a4b52">Claude Sonnet 5.5</text>
+          <rect x="155" y="62" width="510" height="19" rx="4" fill="#2e7d73"/>
+          <text x="675" y="76" font-size="12" font-weight="600" fill="#3a4b52">1443 Elo</text>
+
+          <!-- Bar 3 -->
+          <text x="0" y="105" font-size="12" fill="#3a4b52">GPT-6 Astra</text>
+          <rect x="155" y="92" width="495" height="19" rx="4" fill="#49968c"/>
+          <text x="660" y="106" font-size="12" font-weight="600" fill="#3a4b52">1427 Elo</text>
+
+          <!-- Bar 4 -->
+          <text x="0" y="135" font-size="12" fill="#3a4b52">GPT-6.1 Sol</text>
+          <rect x="155" y="122" width="442" height="19" rx="4" fill="#7cb0a9"/>
+          <text x="607" y="136" font-size="12" font-weight="600" fill="#4a5a61">1369 Elo</text>
+
+          <!-- Bar 5 -->
+          <text x="0" y="165" font-size="12" fill="#3a4b52">Claude Fable 5.1</text>
+          <rect x="155" y="152" width="402" height="19" rx="4" fill="#a9cbc6"/>
+          <text x="567" y="166" font-size="12" font-weight="600" fill="#4a5a61">1325 Elo</text>
+        </svg>
+
+        <div class="table-wrap" style="margin-top:16px; margin-bottom:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>基准名称</th>
+                <th>评测规模与约束</th>
+                <th>头部结果</th>
+                <th>核心发现</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Code2Video-Compass v2</strong><br><span style="color:#6c7c82;font-size:12px;">arXiv:2610.28416 (2026.11)</span></td>
+                <td><strong>2,104 题</strong>（T2V / I2V / V2V，10 大类，18 个 MLLM）；<strong>单次调用、无修复闭环</strong></td>
+                <td>综合第一：<strong>Claude Opus 5.5</strong>（平均位次 T2V <span class="num">1.60</span> / I2V <span class="num">1.08</span> / V2V <span class="num">1.15</span>）；开源领先：DeepSeek-V4.1-Flash（T2V）、MiMo-V2.6-Pro（I2V/V2V）</td>
+                <td>揭露显著的 <span class="warn-text">Execution Gap</span>：代码静态可读，但在复杂并发动画与长程状态依赖下，编译/渲染交付率陡降</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="artifact-interp">
+        <strong>数据解读：</strong>Web 动效栈在商业观感上已越过可用门槛（旗舰模型在 HTML/GSAP 商业 Brief 上形成近 200 Elo 的梯队优势）。但 Code2Video-Compass 的单轮无修复测试同时说明，<strong>工程生产的高成片率高度依赖外层 Harness 的运行报错修复与 Contact Sheet 视觉自检</strong>，而非裸模型一次写对。
+      </div>
+    </div>
+
+    <!-- Artifact 2 -->
+    <div class="artifact-box">
+      <div class="artifact-header">
+        <span>证据 2 · Manim 教学知识传达效果（MMMC &amp; TeachQuiz, ICML 2026）</span>
+        <span class="tag">ROUTE 2 · BENCHMARK</span>
+      </div>
+      <div class="artifact-body">
+        <div class="table-wrap" style="margin:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>评测维度</th>
+                <th>实测指标</th>
+                <th>方法学含义</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>相对直接代码生成基线提升</strong></td>
+                <td><span class="good">+40%</span> 综合增益</td>
+                <td>验证「Planner 分镜 + Coder 作用域修错 + Critic 视觉锚点审阅」三智能体闭环的决定性作用</td>
+              </tr>
+              <tr>
+                <td><strong>TeachQuiz 人类相关性</strong></td>
+                <td>Pearson <span class="num good">r = 0.69</span></td>
+                <td>通过「先对 VLM 遗忘知识 → 观看生成视频 → 答题恢复」测真实教学效率，避免流于表面画质打分</td>
+              </tr>
+              <tr>
+                <td><strong>知识恢复绝对水位</strong></td>
+                <td>强基座达 <span class="num">70–84</span> 分段</td>
+                <td>在结构严谨的 STEM 领域，代码视频的知识保真度已接近人类 3Blue1Brown 级教程</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="artifact-interp">
+        <strong>数据解读：</strong>Manim 路线的护城河不是视觉炫技，而是「信息零失真」。TeachQuiz 的成功也反向启发整个领域：<strong>评测代码视频必须考核「任务目标与事实约束是否达成」，而不能仅凭主观美学分。</strong>
+      </div>
+    </div>
+
+    <!-- Artifact 3 -->
+    <div class="artifact-box">
+      <div class="artifact-header">
+        <span>证据 3 · Blender 4D 重建的「语义保留断层」（BVB &amp; VibePrevisBench）</span>
+        <span class="tag">ROUTE 3 · DIAGNOSTIC</span>
+      </div>
+      <div class="artifact-body">
+        <svg viewBox="0 0 860 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="BVB 感知相似性与时空事实保留率对比">
+          <text x="0" y="16" font-size="12" font-weight="700" fill="#182226">BVB（Blender-VideoBench，288 段室内视频）：最佳模型「视觉像」vs.「事实对」断层</text>
+
+          <text x="0" y="48" font-size="12" font-weight="600" fill="#182226">感知相似性指标</text>
+          <rect x="155" y="34" width="540" height="22" rx="4" fill="#145c53"/>
+          <text x="705" y="50" font-size="12.5" font-weight="700" fill="#145c53">88.6（宏观构图看似过关）</text>
+
+          <text x="0" y="88" font-size="12" font-weight="600" fill="#a62b2b">时空事实保留率</text>
+          <rect x="155" y="74" width="327" height="22" rx="4" fill="#c94a38"/>
+          <line x1="482" y1="70" x2="695" y2="70" stroke="#a62b2b" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <text x="492" y="90" font-size="12.5" font-weight="700" fill="#a62b2b">53.7%（近半时空/遮挡事实丢失）</text>
+        </svg>
+
+        <div class="table-wrap" style="margin-top:14px; margin-bottom:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>基准</th>
+                <th>评测协议与规模</th>
+                <th>实测水位</th>
+                <th>揭示的根因缺陷</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>VibePrevisBench</strong><br><span style="color:#6c7c82;font-size:12px;">arXiv:2611.15789 (2026.11)</span></td>
+                <td><strong>242 题</strong>、11 个 Agent、<strong>84,406 条</strong>可评分事实；规则引擎重放 <code>.blend</code>（9 维度）+ VLM 代理视频检查</td>
+                <td>前沿 Coding Agent 综合得分 <span class="num">77.7–88.6</span></td>
+                <td>① 多镜头运镜与 3D 相对坐标推演弱；② <span class="bad-text">自纠错闭环失效</span>——Agent 看到自己渲染出的错误代理帧后，仍频繁改不对底层 3D 代码</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="artifact-interp">
+        <strong>数据解读：</strong>BVB 的 <strong>88.6 vs 53.7%</strong> 与 VibePrevisBench 的自纠错失败共同揭示了纯 Blender 路线的核心痛点——<strong>2D 像素指标容易报喜不报忧</strong>。如果不能直接解析 <code>.blend</code> 工程做 4D 几何与相机视锥回读，Agent 根本无法稳定修正空间误差。
+      </div>
+    </div>
+
+    <!-- Artifact 4 -->
+    <div class="artifact-box">
+      <div class="artifact-header">
+        <span>证据 4 · Code-Proxy + Diffusion 相对纯视频扩散模型的量化跃升（VideoCoCo &amp; CodeV）</span>
+        <span class="tag">ROUTE 4 · SOTA</span>
+      </div>
+      <div class="artifact-body">
+        <div class="table-wrap" style="margin:0;">
+          <table>
+            <thead>
+              <tr>
+                <th>基准 / 指标</th>
+                <th>纯视频生成 / 对比基线</th>
+                <th>Code-Proxy + Diffusion</th>
+                <th>核心增量与未解短板</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>PhyGenBench</strong>（物理常识）</td>
+                <td>OmniWeaving: <span class="num">0.475</span></td>
+                <td><strong>VideoCoCo:</strong> <span class="num good">0.558</span></td>
+                <td><span class="good">+17.5%</span> 相对提升；Blender 物理仿真大幅压低穿模与反重力错误</td>
+              </tr>
+              <tr>
+                <td><strong>VBench-2.0</strong>（综合质量）</td>
+                <td>基线: <span class="num">52.18</span></td>
+                <td><strong>VideoCoCo:</strong> <span class="num good">77.88</span></td>
+                <td><span class="good">+25.70 pts</span> 跃升；验证「灰模定骨架、扩散补皮肉」的双引擎红利</td>
+              </tr>
+              <tr>
+                <td><strong>CodeVid-Bench · Overall</strong></td>
+                <td>Seedance 2.5: <span class="num">0.778</span> / MiniMax-H3: <span class="num">0.733</span></td>
+                <td><strong>CodeV:</strong> <span class="num good">0.791</span></td>
+                <td>动作准确度 <span class="num good">0.870</span>（+5.1%）、运镜准确度 <span class="num good">0.891</span>（+4.4%）、指令遵循 <span class="num good">0.764</span>（+5.2%）全面领先</td>
+              </tr>
+              <tr>
+                <td><strong>CodeVid-Bench · 场景一致性率</strong></td>
+                <td>Seedance 2.5: <span class="num">0.283</span></td>
+                <td><strong>CodeV:</strong> <span class="num warn-text">0.300</span></td>
+                <td><span class="warn-text">行业共性短板</span>：跨镜头长程持久状态一致性仍仅约三成，远未收敛</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="artifact-interp">
+        <strong>数据解读：</strong>即便面对 Seedance 2.5 这类顶级商业写实扩散模型，前置可执行代码 Proxy 仍在动作、运镜与复杂指令遵循上取得全面净增益；同时 <strong>0.300 的场景一致性率</strong>清晰标出了下一阶段科研最值得攻克的开放难题。
+      </div>
+    </div>
+
+    <!-- Diagnostic Case Study -->
+    <div class="callout callout-amber">
+      <div class="callout-title">失败诊断案例（Case Study）：为什么 3D/CAD 路线必须建立「工程回读验收」？</div>
+      <p><strong>场景设定（Setup）：</strong>在多镜头 4D 预演（如 VibePrevisBench 的 40 秒多主体分镜）及多领域程序化资产交付中，Agent 需要同时满足空间站位、相机可见性与精确尺寸比例约束。</p>
+      <p><strong>发生了什么（What Happened）：</strong>Agent 成功执行脚本并渲染出观感良好的预览视频，2D VLM 审阅亦给出较高评分。但在接入独立工程回读判官（直接解析源文件的相机世界矩阵、投影视锥与工程标注属性）后，两类隐蔽致命缺陷被暴露：一类是新增目标物体虽已创建却落入镜头盲区或被前景遮挡（VibePrevisBench 典型失分项）；另一类是图纸标注缩放因子错误导致关键尺寸读数偏差达 <strong>100 倍</strong>（对应本地四层验收实录中的 DXF 实测反例）。</p>
+      <p style="margin-bottom:0;"><strong>结果与启示（Result）：</strong>建立<strong>「代码可执行 → 源文件状态回读测量 → 视觉成片复核」</strong>的分层独立判官后，此类肉眼与 2D VLM 漏检的结构性故障可被 100% 拦截。这正是 2026 年底 VideoRSI、VibePrevisBench 与工程实践共同收敛的底层共识。</p>
+    </div>
+  </section>
+
+  <!-- Section 4 -->
+  <section id="matrix">
+    <h2><span class="sec-num">04</span>四条技术路线全景对比矩阵</h2>
+    <p class="lead">从工程成熟度、视觉上限、精确控制力、迭代成本到下游复用性，横向锚定四条路线的真实适用区间。</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:15%;">评估维度</th>
+            <th style="width:21%;">1. Web 动效栈<br>(Remotion / HyperFrames)</th>
+            <th style="width:20%;">2. Manim<br>(Python)</th>
+            <th style="width:22%;">3. 纯 Blender 管线<br>(bpy + MCP)</th>
+            <th style="width:22%;">4. Code-Proxy + Diffusion<br>(VideoCoCo / CodeV)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>工程成熟度</strong></td>
+            <td><span class="badge badge-green">最高 · 已商业量产</span></td>
+            <td><span class="badge badge-green">高 · 垂直成熟</span></td>
+            <td><span class="badge badge-slate">中 · 工程化早期</span></td>
+            <td><span class="badge badge-amber">中低 · 前沿研发</span></td>
+          </tr>
+          <tr>
+            <td><strong>最佳适用场景</strong></td>
+            <td>产品宣传片、UI 演示、数据新闻、营销/自媒体批量视频</td>
+            <td>STEM 科普、数学公式推导、算法与论文讲解</td>
+            <td>3D 产品展示、影视 Previs、可编辑 3D 资产、可控合成数据</td>
+            <td>导演级可控写实短片、强物理约束创意广告、高质 Previs 升级</td>
+          </tr>
+          <tr>
+            <td><strong>视觉效果上限</strong></td>
+            <td>平面/UI/动效 <strong>A+</strong><br>写实 3D 光影 <strong>C</strong></td>
+            <td>信息清晰度 <strong>A+</strong><br>视觉风格多样性 <strong>C</strong></td>
+            <td>风格化/几何 3D <strong>A</strong><br>裸代码写实美术 <strong>B-</strong></td>
+            <td>写实观感 <strong>A+</strong><br>高频文字/符号保真 <strong>B-</strong></td>
+          </tr>
+          <tr>
+            <td><strong>时空与逻辑精确度</strong></td>
+            <td>2D 像素与时间轴绝对确定</td>
+            <td>数学/公式/符号绝对精确</td>
+            <td>4D 几何、相机、物理全精确（需工程回读兜底）</td>
+            <td>宏观物理与轨迹可控；微观纹理存在生成随机性</td>
+          </tr>
+          <tr>
+            <td><strong>迭代速度与成本</strong></td>
+            <td><strong>秒级 / 极低</strong><br>（CPU + Headless Chrome）</td>
+            <td><strong>十秒～分钟级 / 低</strong><br>（CPU 矢量渲染）</td>
+            <td><strong>分钟级 / 中高</strong><br>（EEVEE 快，Cycles 需 GPU）</td>
+            <td><strong>数分钟级 / 高</strong><br>（3D 仿真 + 扩散推理双成本）</td>
+          </tr>
+          <tr>
+            <td><strong>下游可编辑与复用</strong></td>
+            <td><strong>极高</strong>（组件化模板，可批量灌数据量产）</td>
+            <td><strong>高</strong>（改脚本即改课件）</td>
+            <td><strong>最高</strong>（标准 <code>.blend</code>/USD 无缝进工业美术管线）</td>
+            <td><strong>中</strong>（灰模工程可改，最终扩散像素视频需重绘）</td>
+          </tr>
+          <tr>
+            <td><strong>核心技术短板</strong></td>
+            <td>复杂状态依赖动画的 Execution Gap；弱写实 3D</td>
+            <td>风格高度同质化（3B1B 模板感）</td>
+            <td>裸写建模难、空间穿模、2D 视觉误差难回写 3D 代码</td>
+            <td>双阶段耗时成本高；跨镜长程状态一致性仍偏低（~30%）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 5: Direction A vs Direction B -->
+  <section id="strategy">
+    <h2><span class="sec-num">05</span>关键战略抉择：可控 3D/4D 工程预演（方向 A） vs. 学术前沿突破（方向 B）</h2>
+    <p class="lead">针对 3D/4D 赛道的两种切入策略，本节剖析二者的本质差异、各自最硬核的切入点，以及如何用「同一底座、两步演进」实现收益最大化。</p>
+
+    <p>
+      表面上看，「做可控 3D/4D 资产与预演（Blender + 回读验收）」偏向工程系统，而「攻 4D 状态验证 / RLVR 自进化 / Code-Proxy + Diffusion」偏向顶会科研；但从底层架构看，<strong>二者并非互斥的二选一，而是「地基（Verifier）」与「上限（Policy / Renderer）」的上下游关系</strong>。真正决定优先级差异的，是当前阶段的主目标、算力预算与交付周期。
+    </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:16%;">战略维度</th>
+            <th style="width:42%;">方向 A · 可控 3D/4D 资产与预演<br>（Blender + 回读验收）</th>
+            <th style="width:42%;">方向 B · 学术前沿突破<br>（4D 状态验证 / RLVR / Code-Proxy + Diffusion）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>核心目标</strong></td>
+            <td>让 Agent 稳定产出<strong>可交付、可二次编辑、零低级空间错误</strong>的 <code>.blend</code> 工程与多镜头 Previs</td>
+            <td>突破现有模型与范式天花板，在 <code>BVB</code> / <code>VibePrevisBench</code> / <code>CodeVid-Bench</code> 等公开基准打出 SOTA 增量或新训练范式</td>
+          </tr>
+          <tr>
+            <td><strong>核心壁垒</strong></td>
+            <td><strong>Harness 工程 + 领域原语 + 确定性回读判官</strong>（把 3D 约束转为可测量、可自动拦截的规则断言）</td>
+            <td><strong>把可验证信号转化为模型能力跃迁</strong>（4D Dense Reward 驱动在线 RL，或 4D Proxy 精确对齐扩散模型）</td>
+          </tr>
+          <tr>
+            <td><strong>算力与资源门槛</strong></td>
+            <td><span class="good">低</span>（单机 CPU/轻量 GPU + 旗舰模型 API 即可跑通完整闭环）</td>
+            <td><span class="warn-text">中～高</span>（RLVR / RS-SFT 需多卡训练；Proxy+Diffusion 需视频生成算力或高额 API）</td>
+          </tr>
+          <tr>
+            <td><strong>见效与交付周期</strong></td>
+            <td><strong>快（周级）</strong>，易于产出扎实的可交互 Demo、样片画廊与工程验收体系</td>
+            <td><strong>中～长（月级）</strong>，需严谨消融、大规模基准复现与公平基线对比</td>
+          </tr>
+          <tr>
+            <td><strong>主要风险</strong></td>
+            <td>若过度依赖手写模板与特定规则，容易局限在封闭场景、泛化能力不足</td>
+            <td>赛道极卷（<code>VideoCoCo</code> / <code>VibePrevisBench</code> / <code>VideoRSI</code> / <code>CodeV</code> 已密集占坑），选题不锋利易被覆盖</td>
+          </tr>
+          <tr>
+            <td><strong>与现有工作区契合度</strong></td>
+            <td>现有 <code>astra-blender</code>（<code>c2a</code> 调度 + 四层独立判官）已跑通前半程，直接深化即可成完整体系</td>
+            <td>需将现有四层独立验收抽象为<strong>高并发、无幻觉的 4D Sandbox Reward Oracle</strong>，再向上接训练或扩散出口</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="strategy-grid">
+      <div class="strategy-box dir-a">
+        <h3>方向 A 深化重点：把 Blender 做到「真正可控可交付」</h3>
+        <ol>
+          <li><strong>先读后写（State-first MCP/CLI）：</strong>禁止 Agent 盲写数百行 <code>bpy</code>；每次修改前先查询场景对象树、包围盒、相机视锥和遮挡关系，做确定性增量编辑。</li>
+          <li><strong>确定性 4D 回读判官：</strong>将人工目检固化为逐帧代码断言——自动检测<strong>视锥可见性、网格穿模（Intersection）、悬空、相机轨迹平滑度与尺寸比例</strong>，并将精确到「对象名 + 帧号 + 偏移向量」的诊断 JSON 回灌给 Agent 自修。</li>
+          <li><strong>高层语义资产与运镜原语：</strong>把高频建筑/道具装配、专业运镜（推拉摇移环绕）与布光模板封装成参数化接口，彻底避开裸写底层网格的低效泥潭。</li>
+        </ol>
+      </div>
+
+      <div class="strategy-box dir-b">
+        <h3>方向 B 科研蓝海：2027 顶会最值钱的 3 个未解缺口</h3>
+        <ol>
+          <li><strong>缺口 ① · 4D 视觉误差的代码归因与自修复：</strong><code>VibePrevisBench</code> 明确证明当前最强 Agent 即使看见自己渲染的错误画面也改不对 3D 代码；结合「渲染图 + 4D 回读差分诊断」攻克闭环自纠错，立意极硬。</li>
+          <li><strong>缺口 ② · 端到端 4D RLVR（可验证强化学习）：</strong><code>VideoRSI</code> 仍以拒绝采样微调（RS-SFT）为主；利用 Blender 沙箱的 4D 规则断言构建<strong>Step-level Dense Verifiable Reward</strong>，在多轮编辑轨迹上做在线 RL，训出轻量开源模型打平闭源旗舰。</li>
+          <li><strong>缺口 ③ · 跨镜长程状态一致性（突破 0.300 天花板）：</strong><code>CodeV</code> 在 <code>CodeVid-Bench</code> 动作/运镜已近 0.90，但 Scene Consistency Rate 仅 0.300；攻克多镜头切换与扩散重绘间的持久物体/光照/因果绑定，是显性高分题。</li>
+        </ol>
+      </div>
+    </div>
+
+    <p>基于上述分析，最优性价比并非在 A 与 B 之间做截断式取舍，而是采取如图 3 所示的<strong>「同一底座、两步演进」</strong>战略：以标准化 4D 沙箱回读验收器为共享内核，向上同时赋能工程交付与前沿科研。</p>
+
+    <figure>
+      <svg viewBox="0 0 920 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="同一底座两步演进战略路线图">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#145c53"/>
+          </marker>
+          <marker id="arr3-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+          </marker>
+        </defs>
+
+        <!-- Shared Foundation -->
+        <rect x="16" y="64" width="270" height="132" rx="10" fill="#e6f2ef" stroke="#145c53" stroke-width="1.8"/>
+        <text x="151" y="92" text-anchor="middle" font-size="13.5" font-weight="700" fill="#145c53">Phase 1 · 共享核心底座</text>
+        <text x="151" y="114" text-anchor="middle" font-size="12" font-weight="600" fill="#182226">Blender 4D Sandbox + 独立回读判官</text>
+        <text x="151" y="138" text-anchor="middle" font-size="11.2" fill="#324a46">• State-first 场景/相机/包围盒查询</text>
+        <text x="151" y="156" text-anchor="middle" font-size="11.2" fill="#324a46">• 穿模 / 悬空 / 视锥可见性代码断言</text>
+        <text x="151" y="174" text-anchor="middle" font-size="11.2" fill="#324a46">• 结构化 4D 误差诊断输出（JSON）</text>
+
+        <!-- Upper Branch: Direction A -->
+        <rect x="366" y="18" width="538" height="102" rx="10" fill="#ffffff" stroke="#145c53" stroke-width="1.4"/>
+        <text x="386" y="44" font-size="13" font-weight="700" fill="#145c53">分支 A · 工程落地与可控预演（低成本、周级见效）</text>
+        <text x="386" y="66" font-size="11.8" fill="#3a4b52">1. 参数化资产库 + 运镜语法封装 → 稳定交付可二次编辑的 .blend / USD 工程</text>
+        <text x="386" y="86" font-size="11.8" fill="#3a4b52">2. 末端低成本挂载商业视频扩散模型（灰模 → 写实片），兼顾工程精度与视觉震撼力</text>
+        <rect x="386" y="95" width="265" height="18" rx="4" fill="#edf6f4"/>
+        <text x="394" y="108" font-size="10.8" font-weight="600" fill="#145c53">适合：产品原型、可控 3D 生产管线、演示汇报</text>
+
+        <!-- Lower Branch: Direction B -->
+        <rect x="366" y="140" width="538" height="106" rx="10" fill="#fffaf2" stroke="#b45309" stroke-width="1.5"/>
+        <text x="386" y="166" font-size="13" font-weight="700" fill="#92400e">分支 B · 2027 学术前沿突破（高壁垒、论文导向）</text>
+        <text x="386" y="188" font-size="11.8" fill="#5c4632">1. 4D 误差归因与多轮自修复 Agent（专治 VibePrevisBench 自纠错失效）</text>
+        <text x="386" y="208" font-size="11.8" fill="#5c4632">2. 4D Sandbox Oracle 驱动在线 RLVR 训练 &amp; 跨镜 Proxy-Diffusion 状态一致性突破</text>
+        <rect x="386" y="218" width="295" height="18" rx="4" fill="#fef3e7"/>
+        <text x="394" y="231" font-size="10.8" font-weight="600" fill="#92400e">适合：顶会论文立项、开源模型训练、新基准 SOTA</text>
+
+        <!-- Connectors -->
+        <path d="M 286 112 L 326 112 L 326 69 L 364 69" fill="none" stroke="#145c53" stroke-width="1.8" marker-end="url(#arr3)"/>
+        <path d="M 286 148 L 326 148 L 326 193 L 364 193" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arr3-amber)"/>
+      </svg>
+      <figcaption>
+        <strong>图 3：「同一底座、两步演进」战略路线图。</strong>
+        无论主攻工程交付还是顶会科研，最稀缺的共同资产都是「无幻觉、可批量执行的 4D 状态回读验收器」。先夯实 Phase 1 底座，向上既可快速收口为可控 3D/4D 预演产品，也可无缝升级为驱动 4D RLVR 训练与跨镜可控扩散的 Reward Oracle。
+      </figcaption>
+    </figure>
+  </section>
+
+  <!-- Section 6: Decisions & References -->
+  <section id="decisions">
+    <h2><span class="sec-num">06</span>选型决策清单与核心参考文献</h2>
+    <p class="lead">建议结合自身资源与时间窗口，先敲定以下三项关键决策点，再进入详细架构设计或实验排期。</p>
+
+    <div class="decision-list">
+      <div class="decision-item">
+        <div class="decision-q">决策点 1 · 交付物与画风定位：要「快变现的 2D/UI 动效」，还是「高壁垒的 3D/4D 空间可控」？</div>
+        <div>若核心诉求是商业营销/UI/数据批量出片，直接选用 <strong>Web 动效栈（HyperFrames 或 Remotion）</strong>，把精力押注在组件库与 Contact Sheet 质检；若核心诉求是 3D 资产、合成数据、影视预演或高阶科研壁垒，则锁定 <strong>Blender 4D 底座</strong>。</div>
+      </div>
+      <div class="decision-item">
+        <div class="decision-q">决策点 2 · 3D/4D 赛道的阶段目标：先冲「系统工程交付（方向 A）」，还是直奔「顶会算法创新（方向 B）」？</div>
+        <div>周级出强演示/产品原型 → 优先完善 <strong>State-first Blender MCP + 4D 回读判官 + 商业扩散写实出口</strong>；月级冲顶会论文 → 立即把 4D 回读判官改造成可并发的 <strong>Sandbox Verifier</strong>，对准「4D 误差归因自修复」「端到端 4D RLVR」或「跨镜一致性（&gt;0.300）」三个高价值缺口之一切入。</div>
+      </div>
+      <div class="decision-item">
+        <div class="decision-q">决策点 3 · 评测锚点选择：用哪个公开基准对齐基线？</div>
+        <div>Web 动效对齐 <code>Code2Video-Compass</code> / <code>Code2Video-AA</code>；STEM 教学对齐 <code>MMMC</code> + <code>TeachQuiz</code>；纯 Blender 4D 场景对齐 <code>BVB</code> + <code>VibePrevisBench</code>；代码代理 + 扩散对齐 <code>PhyGenBench</code> / <code>VBench-2.0</code> / <code>CodeVid-Bench</code>。</div>
+      </div>
+    </div>
+
+    <h3>核心参考文献与开源项目索引（截至 2026 年 12 月）</h3>
+    <div class="ref-list">
+      <div class="ref-item">
+        <a href="https://github.com/jqtangust/Awesome-Code2Video" target="_blank" rel="noopener">Awesome-Code2Video Survey</a>
+        <div class="ref-meta">2026.12 · 领域综述（285 篇文献 / 26 基准 / L0–L5 控制谱系）</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2510.01174" target="_blank" rel="noopener">Code2Video (ICML 2026)</a> · <a href="https://github.com/showlab/Code2Video" target="_blank" rel="noopener">GitHub</a>
+        <div class="ref-meta">Show Lab / NUS · Manim 三智能体 + MMMC + TeachQuiz</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2610.28416" target="_blank" rel="noopener">Code2Video-Compass v2</a>
+        <div class="ref-meta">2026.11 · 2,104 题 T2V/I2V/V2V 通用代码视频基准（18 MLLMs）</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://github.com/OpenSenseNova/SenseNova-6.8-Code2Video" target="_blank" rel="noopener">SenseNova-6.8-Code2Video</a>
+        <div class="ref-meta">2026.10 · 开源 27B 专用模型（Apache 2.0，512K 上下文 + Contact Sheet 闭环）</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://hyperframes.net" target="_blank" rel="noopener">HyperFrames &amp; Code2Video Benchmark</a>
+        <div class="ref-meta">HeyGen 2026.09 · HTML/CSS/GSAP 开源动效栈（Apache 2.0）与 Code2Video-AA Elo 榜</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2606.30296" target="_blank" rel="noopener">ManimAgent (Paper2Manim)</a> · <a href="https://github.com/jwj1342/Paper2Manim" target="_blank" rel="noopener">GitHub</a>
+        <div class="ref-meta">2026.06 · 面向视觉教育的自进化多模态 Manim Agent</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2607.27380" target="_blank" rel="noopener">VideoCoCo (Code-as-CoT)</a>
+        <div class="ref-meta">2026.07 · Blender 物理仿真草稿 + 条件视频扩散双引擎系统</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2609.15478" target="_blank" rel="noopener">BVB (Blender-VideoBench)</a> · <a href="https://github.com/yoloytang/BVB" target="_blank" rel="noopener">GitHub</a>
+        <div class="ref-meta">2026.09 · 288 段视频 Blender 重建，揭示 88.6 感知 vs 53.7% 事实保留断层</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2611.15789" target="_blank" rel="noopener">VibePrevisBench</a> · <a href="https://github.com/vibeprevisbench/vibeprevisbench" target="_blank" rel="noopener">GitHub</a>
+        <div class="ref-meta">2026.11 · 242 题 / 84,406 条可评分事实，4D Blender Previs 评测基准</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2611.38151" target="_blank" rel="noopener">VideoRSI</a> · <a href="https://github.com/Steller-Chen/VideoRSI-code" target="_blank" rel="noopener">GitHub</a>
+        <div class="ref-meta">2026.11 · 可执行 4D 状态验证驱动的拒绝采样自进化与 Harness 演化</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2612.07890" target="_blank" rel="noopener">CodeV &amp; CodeVid-Bench</a>
+        <div class="ref-meta">2026.12 · 层次化 Agent 编排与约束感知修错，时空代码 Proxy 控制扩散视频</div>
+      </div>
+      <div class="ref-item">
+        <a href="https://arxiv.org/abs/2606.03854" target="_blank" rel="noopener">CLI-Anything (Blender Harness)</a>
+        <div class="ref-meta">2026.06 · 将专业软件封装为命令接口与可读状态，支撑 State-first 交互</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Code2Video 领域深度调研报告 · 单文件离线自包含 HTML（支持直接打印 / 导出 PDF）· 更新于 2026-12-17
+  </footer>
+</main>
+</body>
+</html>

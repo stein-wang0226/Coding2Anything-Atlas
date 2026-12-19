@@ -4,10 +4,34 @@
 
 ---
 
-## HTML 报告导览（共 6 篇，支持离线打开）
+## 换机恢复
+
+交接版移除了 9 张 PNG 的本机路径，逐张解码核对 RGBA 完全一致。三个案例的文件回执及目检指纹随之更新，保留原目检结论和旧指纹。历史报告记录脱敏前的指纹。
+
+完整克隆后即可读取原生工程、视频和报告。先运行以下命令核查交接快照，再按第三节准备绘图和外部工具。下方三个环境使用原机导出的精确包版本，适用于 Apple Silicon。MCP 的可选安装见下文。
+
+```bash
+git clone https://github.com/stein-wang0226/Coding2Anything-Atlas.git
+cd Coding2Anything-Atlas
+shasum -a 256 -c HANDOFF.sha256
+unzip -t acceptance/historical-evidence.zip
+uv venv --python 3.13 work/env
+uv venv --python 3.13 work/dxf-env
+uv venv --python 3.12 work/ifc
+for d in env dxf-env ifc; do
+  uv pip install --python "work/$d/bin/python" -r "requirements/$d.txt"
+done
+```
+
+完成第三节的绘图环境配置后，用 `work/plot/bin/python -B -m c2a verify all` 回读六个案例。交接清单覆盖本次快照除清单自身之外的全部 Git 文件。后续改版可检出交接提交再核对。
+
+[历史证据包](acceptance/historical-evidence.zip) 内含 33 个原始文件，保留原相对路径。用 `unzip acceptance/historical-evidence.zip -d work/history` 独立解压。包括两部动画的预览及全片耗时、旧版验收与反例、CAD 修复前后文件、首次轨迹、MCP 场景摘要和 macOS 安装包校验值。历史记录不作为现行验收基准。[MCP 实测记录](docs/assets/mcp/results.json) 与 8 张图已单独入库。虚拟环境、安装包、逐帧缓存、临时调试日志和第三方运行时不随仓库分发。
+
+## HTML 报告导览（共 7 篇）
 
 | 报告入口 | 核心内容 | 配套数据 |
 |---|---|---|
+| [Code2Video 领域调研](docs/code2video-report.html) | 技术路线与效果比较 | 报告内参考资料 |
 | **[制作与评测手册](docs/index.html)**（总入口） | 实现架构全览、6 大领域交互式七步 SOP、6 类原生交付物档案、本地复现与接口分工 | [自检结果](docs/assessment.json) |
 | **[四层独立验收实录](docs/acceptance.html)** | 100 倍 CAD 标注偏差故障反例、6 案例 59 个客观字段实测快照、四层判定标准与待审流转 | [四层验收 JSON](docs/acceptance.json) |
 | **[Agent Native Software 综述](docs/agent-native-software.html)** | 18 款软件 [CLI/API/SDK 覆盖表](docs/agent-native-software.html#software)、[三类验收代码与漏检反例](docs/agent-native-software.html#cases)、双层接口架构与 [具身智能延伸](docs/agent-native-software.html#embodied) | 98 项参考来源 |
@@ -16,6 +40,28 @@
 | **[样片画廊与画质实验](docs/gallery.html)** | 四部原创动画样片、自注意力材质/光照对比滑块、分镜研究与本地环境指引 | [参考来源](pipeline/sources.md) |
 
 ---
+
+## Blender MCP
+
+[功能覆盖与实图](docs/blender-pipeline.html#mcp) · [上游源码](https://github.com/ahujasid/mcp-for-blender/tree/4cae3ff6fd797c89a04a954a27f837d7dbcebc78)。可选交互入口，原制作环境无需安装 MCP。
+
+macOS 桌面版 Blender 5.3.1 放在 `work/Blender.app` 或 `/Applications/Blender.app`。从项目根目录执行，前三行仅在首次安装时需要。
+
+```sh
+git clone https://github.com/ahujasid/mcp-for-blender work/blender-mcp
+git -C work/blender-mcp checkout 4cae3ff6fd797c89a04a954a27f837d7dbcebc78
+uv sync --directory work/blender-mcp --python 3.11 --frozen --no-dev
+python3 tools/start_blender.py
+```
+
+启动器打开 flight 的临时副本，仅在当前窗口进程加载插件。等待启动完成，在受信任项目的新 Codex 会话使用 `astra_blender`，或在另一终端独立复测。避免并发编辑。仅限可信本机，插件在 127.0.0.1:9876 接收代码，MCP 客户端的安全模式不能隔离直接连接端口的程序。关闭该 Blender 实例即停止监听。要保留调整请另存副本。
+
+```sh
+work/blender-mcp/.venv/bin/python tools/mcp_probe.py
+work/env/bin/python tools/bpy_probe.py
+```
+
+测试要求副本停在第 72 帧且水平移轴为零。结果写入 `work/mcp-test/`，不会更新报告快照。
 
 ## 项目目录结构
 
